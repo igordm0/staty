@@ -1,10 +1,12 @@
 # Staty
 
-Statystyki Igora z FACEIT (vvvelio) i LoL (vvv#velio EUW, vvv#elio EUNE). Bez frameworków i zależności, Node 22.
+Statystyki Igora z FACEIT (vvvelio) i LoL (vvv#velio EUW, vvv#elio EUNE, slodkakotka09#uwu EUNE). Konta są w `konta.json`; nowe konto dopisz też do `MOJE` i `ileL` w `testy/atrapa.mjs`, bo testy czytają `konta.json` i bez tego zatrzymają automat. Bez frameworków i zależności, Node 22.
 
 - `zbieraj/zbierz.mjs` pobiera mecze do `baza/` (limity i błędy: `klient.mjs`, pliki: `baza.mjs`, API: `faceit.mjs`, `riot.mjs`).
 - `zbieraj/buduj.mjs` robi z bazy `strona/dane/*.json` (nie commitujemy). Zmiana statystyk = zmiana tutaj i w `strona/licz.js`, bez ponownego pobierania.
-- `strona/`: `licz.js` czyste obliczenia, `lobby.js` ekran startowy i filtry, `widoki.js` wszystkie widoki, `ui.js` klocki, `pola.js` polskie nazwy ponad 200 pól z meczu, `app.js` router i zdarzenia. Filtry i sortowanie siedzą w adresie (#/lol0/gracze?okres=30&ekipa=Nick%23TAG).
+- `strona/`: `licz.js` czyste obliczenia, `lobby.js` karty kont i filtry, `widoki.js` wszystkie widoki, `ui.js` klocki, `pola.js` polskie nazwy ponad 200 pól z meczu, `app.js` router i zdarzenia. Filtry i sortowanie siedzą w adresie (#/lol0/gracze?okres=30&ekipa=Nick%23TAG).
+- Jedna strona: na górze lobby (5 kart: 3 konta LoL, na środku suma LoL, FACEIT), pod nim przyklejony pasek z zakładkami i statystyki, do których się zjeżdża. `#/lol` = lobby, `#/lol/ogolnie` = statystyki; adres zmienia się też przy przewijaniu (`poScrollu` w app.js). Karty nie zależą od filtrów, zmiana konta zmienia tylko `aria-current`.
+- „Ogólnie” ma być czytelne: duże liczby, pełne sekcje z krótkim opisem, bez uciętych małych tabel obok siebie.
 - Wygląd: lobby jak oczekiwanie na mecz, strona robiona pod komputer (Full HD), dwa motywy w `styl.css`: `data-m=lol` (granat, złoto, Cinzel, arty z Data Dragon) i `data-m=cs` (czerń, pomarańcz). Igor nie chce jasnego, „tabelkowego” wyglądu.
 - `.github/workflows/staty.yml` co 2 h: testy, pobranie, commit bazy, Pages. Pages publikuje z Actions, nie z brancha.
 

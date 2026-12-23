@@ -2,8 +2,8 @@
 import * as L from './licz.js';
 import { LOL, LOL_POMIN, CS } from './pola.js';
 import * as U from './ui.js';
-import { ekipa } from './lobby.js';
-const { D, e, l, pc, odm, mecze, wygr, por, wl, czas, duza, mapa, champ, krotkiNick, POZ, TRYB, KOLEJKA, url, iChamp, iItem, iCzar, iRuna, iRola, pierscien, nick, ikonaGracza, pasek, pasmo, wykres, tabela, KOL, zBilansem, poIlosci, mala, MALO, fDzien, fKrotko, fGodz, fKlucz, fMies, fTyg, fH, fMc, fDM } = U;
+import { ekipa, trybyKonta } from './lobby.js';
+const { D, e, l, pc, odm, mecze, wygr, por, wl, czas, duza, mapa, champ, krotkiNick, POZ, TRYB, url, iChamp, iItem, iCzar, iRuna, iRola, nick, ikonaGracza, pasek, pasmo, wykres, tabela, KOL, zBilansem, poIlosci, mala, MALO, fDzien, fKrotko, fGodz, fKlucz, fMies, fTyg, fH, fMc, fDM } = U;
 const { suma, dziel, bilans, grupuj } = L;
 
 let adres; export const ustawAdres = (f) => { adres = f; };
@@ -19,17 +19,7 @@ const gLink = (A, id) => adres(A.k, 'gracz', nick(A.gra, id));
 const jego = (gra, on) => { const S = (i) => suma(on, (p) => p[i]); return gra === 'cs' ? dziel(S(2), S(3)) : dziel(S(3) + S(5), S(4) || 1); };
 const moje = (gra, ms) => (gra === 'cs' ? L.statyCs(ms).kd : L.statyLol(ms).kda);
 
-/* ---------- ogólnie ---------- */
-function hero(A, ms, K) {
-  const b = bilans(ms), se = L.serie(ms), n = Math.abs(se.teraz), cs = A.gra === 'cs', s = cs ? L.statyCs(ms) : L.statyLol(ms), sek = suma(ms, (m) => m.c);
-  const szyb = cs ? [['K/D', l(s.kd, 2)], ['ADR', l(s.adr, 1)], ['Headshoty', pc(s.hs)], ['Zabójstwa na rundę', l(s.kr, 2)], ['Wygrane entry', pc(s.wejscia)], ['Wygrane 1 na 1', pc(s.c1)], ['MVP na mecz', l(s.mvp, 1)], ['Asy', l(s.k5)]]
-    : [['KDA', l(s.kda, 2)], ['Średnio K/D/A', `${l(s.k, 1)} / ${l(s.d, 1)} / ${l(s.a, 1)}`], ['CS na minutę', l(s.cs, 1)], ['Udział w killach', pc(s.kp)], ['Obrażenia na minutę', l(s.dmg)], ['Złoto na minutę', l(s.g)], ['Penta kille', l(s.k5)], ['Czas w grze', godz(sek)]];
-  const rangi = K.rangi?.filter((r) => r.tier).map((r) => `<span class="rk"><i style="background:${U.kolorTier(r.tier)}"></i>${KOLEJKA[r.kolejka] || e(r.kolejka.replace(/^RANKED_|_SR$/g, '').replace(/_/g, ' '))}: <b>${L.rangaTekst(r)}, ${r.lp} LP</b></span>`).join('') || (K.ranga ? `<span class="rk"><i style="background:${K.kolor}"></i><b>${e(K.ranga)}${K.punkty ? ', ' + e(K.punkty) : ''}</b></span>` : '');
-  const sk = ekipa(A.f);
-  return `<div class="hero"><div class="kto">${pierscien({ r: 138, proc: K.proc, kolor: K.kolor, obraz: K.avatar, tekst: K.avatar ? '' : K.nick.charAt(0).toUpperCase(), gr: 5 })}<div><h1>${e(K.nick)}${K.tag ? `<small>#${e(K.tag)}</small>` : ''}</h1><p class="rangi">${rangi}</p>${sk.length ? `<p class="ze">Razem z: ${sk.map((x) => `<b>${e(krotkiNick(x))}</b>`).join(', ')}</p>` : ''}</div></div>
-    <div class="wynik"><b class="wrd ${b.wr >= 0.5 ? 'w' : 'l'}">${pc(b.wr, 1)}</b><p><b>${wygr(b.w)}, ${por(b.l)}</b>${n > 1 ? `<br>Teraz ${n} ${se.teraz > 0 ? odm(n, 'wygrana', 'wygrane', 'wygranych') : odm(n, 'porażka', 'porażki', 'porażek')} z rzędu` : `<br>${mecze(b.n)}`}</p></div>
-    <dl class="szyb">${szyb.map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
-}
+/* ---------- karty, kalendarz, wykresy ---------- */
 const kartyChamp = (A, ms, ile = 6) => `<div class="kchamp">${poIlosci(grupuj(ms, (m) => m.ja.ch)).slice(0, ile).map((x) => { const s = L.statyLol(x.ms); return `<a class="kch" href="${e(adres(A.k, 'champion', x.naz))}"><img src="${e(url.karta(x.naz))}" alt="" loading="lazy"><div><b>${e(champ(x.naz))}</b><span>${mecze(x.n)}</span><p><strong class="${x.wr >= 0.5 ? 'w' : 'l'}">${pc(x.wr)}</strong><span>${l(s.kda, 2)} KDA</span></p>${pasek(x)}</div></a>`; }).join('')}</div>`;
 const kartyMap = (A, ms) => `<div class="kmap">${poIlosci(grupuj(ms, (m) => m.m)).map((x) => { const s = L.statyCs(x.ms); return `<a class="km" href="${e(adres(A.k, 'mapa', x.naz))}"><b>${e(mapa(x.naz))}</b><span>${mecze(x.n)}, ${wl(x)}</span><p><strong class="${x.wr >= 0.5 ? 'w' : 'l'}">${pc(x.wr)}</strong><span>${l(s.kd, 2)} K/D, ${l(s.adr)} ADR</span></p>${pasek(x)}</a>`; }).join('')}</div>`;
 export function kalendarz(ms) {
@@ -41,18 +31,26 @@ export function kalendarz(ms) {
   }
   return `<div class="przew"><svg class="kal" viewBox="0 0 ${53 * R} ${16 + 7 * R}" role="img" aria-label="Kalendarz gier z ostatniego roku">${gl}${out.join('')}</svg></div>`;
 }
-const forma = (ms) => { const k = L.kroczaca(ms); return k.length < 5 ? '' : wykres('forma', { punkty: k.map((x) => ({ y: x.wr * 100, t: x.m.t })), prog: 50, os: { kroki: [5, 10, 20], f: (v) => l(v) + '%' }, dym: (x) => `<b>${l(x.y)}%</b>w 20 meczach do ${fKrotko(x.t)}`, opis: 'Winrate z 20 kolejnych meczów w czasie' }); };
+const forma = (ms) => { const k = L.kroczaca(ms); return k.length < 5 ? '' : wykres('forma', { h: 270, punkty: k.map((x) => ({ y: x.wr * 100, t: x.m.t })), prog: 50, os: { kroki: [5, 10, 20], f: (v) => l(v) + '%' }, dym: (x) => `<b>${l(x.y)}%</b>w 20 meczach do ${fKrotko(x.t)}`, opis: 'Winrate z 20 kolejnych meczów w czasie' }); };
 function rangaWykres(A, K) {
-  if (A.gra === 'cs') { const p = D.cs.elo.filter((x) => x[3] === 'cs2').map(([t, y]) => ({ t, y })); return p.length < 2 ? '' : panel('Elo', wykres('elo', { punkty: p, os: { kroki: [25, 50, 100, 200, 500], f: (v) => l(v) }, dym: (x) => `<b>${l(x.y)} elo</b>${fKrotko(x.t)}, ${fGodz(x.t)}`, opis: 'Elo w czasie' })); }
-  return D.lol.konta.map((k, i) => { if (K.nr !== undefined && K.nr !== i) return ''; const p = k.rangi.filter((r) => r.kolejka === 'RANKED_SOLO_5x5').map((r) => ({ t: r.t, y: L.rangaLp(r) })); return p.length < 2 ? '' : panel(`LP na ${e(k.profil.serwer)}`, wykres('lp' + i, { punkty: p, os: { kroki: [25, 50, 100, 200, 400], f: (v) => (v % 100 ? `${l(v % 100)} LP` : L.lpTekst(v).replace(/, .*/, '')), fk: (v) => `${v % 100} LP` }, dym: (x) => `<b>${L.lpTekst(x.y)}</b>${fKrotko(x.t)}, ${fGodz(x.t)}`, opis: 'Ranga w czasie' })); }).join('');
+  if (A.gra === 'cs') { const p = D.cs.elo.filter((x) => x[3] === 'cs2').map(([t, y]) => ({ t, y })); return p.length < 2 ? '' : panel('Elo', wykres('elo', { h: 240, punkty: p, os: { kroki: [25, 50, 100, 200, 500], f: (v) => l(v) }, dym: (x) => `<b>${l(x.y)} elo</b>${fKrotko(x.t)}, ${fGodz(x.t)}`, opis: 'Elo w czasie' })); }
+  return D.lol.konta.map((k, i) => { if (K.nr !== undefined && K.nr !== i) return ''; const p = k.rangi.filter((r) => r.kolejka === 'RANKED_SOLO_5x5').map((r) => ({ t: r.t, y: L.rangaLp(r) })); return p.length < 2 ? '' : panel(`Ranga, ${e(U.nazwaKonta(i))}`, wykres('lp' + i, { h: 240, punkty: p, os: { kroki: [25, 50, 100, 200, 400], f: (v) => (v % 100 ? `${l(v % 100)} LP` : L.lpTekst(v).replace(/, .*/, '')), fk: (v) => `${v % 100} LP` }, dym: (x) => `<b>${L.lpTekst(x.y)}</b>${fKrotko(x.t)}, ${fGodz(x.t)}`, opis: 'Ranga w czasie' })); }).join('');
 }
-const POROWN = {
-  cs: [['K/D', (s) => l(s.kd, 2)], ['ADR', (s) => l(s.adr, 1)], ['Zabójstwa na rundę', (s) => l(s.kr, 2)], ['Headshoty', (s) => pc(s.hs)], ['Zabójstwa', (s) => l(s.k, 1)], ['Śmierci', (s) => l(s.d, 1)], ['Asysty', (s) => l(s.a, 1)], ['MVP', (s) => l(s.mvp, 1)], ['Pierwsze zabójstwa', (s) => l(s.fk, 1)], ['Wygrane entry', (s) => pc(s.wejscia)], ['Wygrane 1 na 1', (s) => pc(s.c1)], ['Wygrane 1 na 2', (s) => pc(s.c2)], ['Obrażenia z granatów', (s) => l(s.ud)], ['Oślepieni wrogowie', (s) => l(s.ef, 1)], ['Wygrane rundy', (s) => pc(s.runda)]],
-  lol: [['KDA', (s) => l(s.kda, 2)], ['Zabójstwa', (s) => l(s.k, 1)], ['Śmierci', (s) => l(s.d, 1)], ['Asysty', (s) => l(s.a, 1)], ['Udział w killach', (s) => pc(s.kp)], ['CS na minutę', (s) => l(s.cs, 1)], ['CS do 10. minuty', (s) => l(s.cs10, 1)], ['Złoto na minutę', (s) => l(s.g)], ['Obrażenia na minutę', (s) => l(s.dmg)], ['Udział w obrażeniach', (s) => pc(s.dp)], ['Wizja na minutę', (s) => l(s.v, 2)], ['Solo kille', (s) => l(s.sk, 1)], ['Pierwsza krew', (s) => pc(s.fb)], ['Udział w wieżach', (s) => l(s.tw, 1)], ['Czas na szaro', (s) => (s.zy == null ? '–' : czas(s.zy))], ['Czas meczu', (s) => (s.c ? czas(s.c) : '–')]],
+// Średnie z meczu: [nazwa, wartość, zapis, wyjaśnienie, kierunek]. Kierunek 1: im więcej, tym lepiej, -1: im mniej, tym lepiej, 0: bez oceny.
+const d0 = (v) => l(v), d1 = (v) => l(v, 1), d2 = (v) => l(v, 2), cz0 = (v) => (v == null ? '–' : czas(v));
+const JAK = {
+  cs: [['Strzelanie', [['K/D', (s) => s.kd, d2, 'zabójstwa na jedną śmierć', 1], ['ADR', (s) => s.adr, d1, 'obrażenia na rundę', 1], ['Zabójstwa na rundę', (s) => s.kr, d2, '', 1], ['Headshoty', (s) => s.hs, pc, 'część zabójstw w głowę', 1], ['Zabójstwa', (s) => s.k, d1, '', 1], ['Śmierci', (s) => s.d, d1, '', -1], ['Asysty', (s) => s.a, d1, '', 1], ['MVP', (s) => s.mvp, d1, 'gwiazdki za rundę', 1]]],
+    ['Wejścia i clutche', [['Pierwsze zabójstwa', (s) => s.fk, d1, 'pierwszy kill w rundzie', 1], ['Wygrane entry', (s) => s.wejscia, pc, 'wygrane pierwsze pojedynki', 1], ['Wygrane 1 na 1', (s) => s.c1, pc, '', 1], ['Wygrane 1 na 2', (s) => s.c2, pc, '', 1]]],
+    ['Granaty i rundy', [['Obrażenia z granatów', (s) => s.ud, d0, '', 1], ['Oślepieni wrogowie', (s) => s.ef, d1, '', 1], ['Wygrane rundy', (s) => s.runda, pc, '', 1]]]],
+  lol: [['Walka', [['KDA', (s) => s.kda, d2, 'zabójstwa i asysty na jedną śmierć', 1], ['Zabójstwa', (s) => s.k, d1, '', 1], ['Śmierci', (s) => s.d, d1, '', -1], ['Asysty', (s) => s.a, d1, '', 1], ['Udział w killach', (s) => s.kp, pc, 'przy ilu killach drużyny byłem', 1], ['Solo kille', (s) => s.sk, d1, 'zabójstwa bez pomocy', 1], ['Pierwsza krew', (s) => s.fb, pc, 'w ilu meczach jest moja', 1], ['Czas na szaro', (s) => s.zy, cz0, 'ile czekam na odrodzenie', -1]]],
+    ['Farma i złoto', [['CS na minutę', (s) => s.cs, d1, 'miniony i potwory', 1], ['CS do 10. minuty', (s) => s.cs10, d1, 'same miniony', 1], ['Złoto na minutę', (s) => s.g, d0, '', 1]]],
+    ['Obrażenia, wieże i wizja', [['Obrażenia na minutę', (s) => s.dmg, d0, 'tylko w championów', 1], ['Udział w obrażeniach', (s) => s.dp, pc, 'moja część obrażeń drużyny', 1], ['Udział w wieżach', (s) => s.tw, d1, 'zniszczone ze mną', 1], ['Wizja na minutę', (s) => s.v, d2, 'wardy i ich niszczenie', 1]]]],
 };
+const CZAS_M = ['Czas meczu', (s) => s.c, cz0];
 function porownanie(A, ms, kolumny) {
   const st = A.gra === 'cs' ? L.statyCs : L.statyLol, K = (kolumny || [['Całość', ms], ['Ostatnie 20', ms.slice(-20)], ['Wygrane', ms.filter((m) => m.w)], ['Porażki', ms.filter((m) => !m.w)]]).map(([n, x]) => [n, x, st(x)]);
-  return `<div class="przew"><table class="por"><thead><tr><th scope="col">Średnio w meczu</th>${K.map(([n]) => `<th scope="col">${e(n)}</th>`).join('')}</tr></thead><tbody>${kolumny ? `<tr><td>Winrate</td>${K.map(([, x]) => `<td><b>${pc(bilans(x).wr, 1)}</b></td>`).join('')}</tr>` : ''}${POROWN[A.gra].map(([n, f]) => `<tr><td>${n}</td>${K.map(([, , s], i) => `<td>${i ? f(s) : `<b>${f(s)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const W = [...JAK[A.gra].flatMap((g) => g[1]), ...(A.gra === 'lol' ? [CZAS_M] : [])];
+  return `<div class="przew"><table class="por"><thead><tr><th scope="col">Średnio w meczu</th>${K.map(([n]) => `<th scope="col">${e(n)}</th>`).join('')}</tr></thead><tbody>${kolumny ? `<tr><td>Winrate</td>${K.map(([, x]) => `<td><b>${pc(bilans(x).wr, 1)}</b></td>`).join('')}</tr>` : ''}${W.map(([n, v, f]) => `<tr><td>${n}</td>${K.map(([, , s], i) => `<td>${i ? f(v(s)) : `<b>${f(v(s))}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const topGracze = (A, ms, ile = 8) => { const w = L.gracze(ms, 'A').filter((x) => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, ile); return w.length ? tabela(A, { id: 'x', sort: '-', kl: 'mala', kol: [{ k: 'k', n: 'Gracz', h: (x) => `<a class="nz" href="${e(gLink(A, x.id))}">${ikonaGracza(A.gra, x.id, 28)}<span>${e(krotkiNick(nick(A.gra, x.id)))}</span></a>` }, KOL.pas, KOL.wr, KOL.wl], wiersze: w.map((x) => ({ ...x, href: gLink(A, x.id) })) }) : ''; };
 
@@ -61,7 +59,7 @@ const nazwiska = (A, m, s) => m[s].map((p) => `<a class="os${U.STALI[A.gra].has(
 const multi = (j) => (j.k5 ? 'Penta kill' : j.k4 ? 'Quadra kill' : j.k3 ? 'Triple kill' : '');
 function rzadLol(A, m) {
   const j = m.ja, link = e(adres(A.k, 'mecz', m.i)), ar = m.tr === 'arena', vs = m.o !== undefined ? m.B[m.o] : null;
-  return `<article class="rzad ${m.w ? 'w' : 'l'}" data-href="${link}"><div class="r-wyn"><b>${ar && m.pl ? `${m.pl}. miejsce` : m.w ? 'Wygrana' : 'Porażka'}</b><span>${TRYB[m.tr]}${A.k === 'lol' ? ' ' + e(D.lol.konta[m.k].profil.serwer) : ''}</span><span>${fDM(m.t)}, ${fGodz(m.t)}</span></div>
+  return `<article class="rzad ${m.w ? 'w' : 'l'}" data-href="${link}"><div class="r-wyn"><b>${ar && m.pl ? `${m.pl}. miejsce` : m.w ? 'Wygrana' : 'Porażka'}</b><span>${TRYB[m.tr]}</span>${A.k === 'lol' ? `<span class="kto-k">${e(U.nazwaKonta(m.k))}</span>` : ''}<span>${fDM(m.t)}, ${fGodz(m.t)}</span></div>
     <a class="r-ch" href="${link}" aria-label="Mecz: ${e(champ(j.ch))}">${iChamp(j.ch, 58)}<i>${j.lv}</i></a><div class="r-cr">${iCzar(j.cz[0], 24)}${iRuna(j.ru, 24)}${iCzar(j.cz[1], 24)}${iRuna(j.ru2, 24)}</div>
     <div class="r-kda"><b>${j.k} / <em>${j.d}</em> / ${j.a}</b><span>${j.d ? kda(j.k, j.d, j.a) + ' KDA' : 'bez śmierci'}</span>${multi(j) ? `<span class="multi">${multi(j)}</span>` : ''}</div>
     <div class="r-st">${ar ? '' : `<span><b>${j.cs}</b> CS (${l(j.cs / (m.c / 60), 1)})</span>`}<span><b>${pc(dziel(j.k + j.a, j.kt))}</b> udziału</span><span><b>${czas(m.c)}</b> czas gry</span></div><div class="r-st s2"><span><b>${l(j.dmg)}</b> obrażeń</span>${ar ? `<span><b>${l(j.tk)}</b> przyjętych</span>` : `<span><b>${j.v}</b> wizji</span>`}</div>
@@ -120,7 +118,7 @@ function meczLol(A, m) {
   const cele = m.ce ? `<div class="cele">${Object.entries(C).map(([k, n]) => `<div><span>${n}</span><b>${m.ce[k][0]} : ${m.ce[k][1]}</b></div>`).join('')}</div>` : '';
   let ekipy = '';
   if (ar) { const g = new Map(); os('B').forEach((p) => { const k = p.x?.[6] || 0; g.set(k, [...(g.get(k) || []), p]); }); ekipy = [...g.values()].map((x, i) => t(`Przeciwna ekipa ${i + 1}`, x, 'l')).join(''); } else ekipy = t('Przeciwnicy', os('B'), 'l');
-  return `<div class="hero maly"><div class="kto">${iChamp(j.ch, 96)}<div><h1>${ar && m.pl ? `${m.pl}. miejsce` : m.w ? 'Wygrana' : 'Porażka'}<small>${e(champ(j.ch))}</small></h1><p class="rangi">${TRYB[m.tr]} na ${e(p0.serwer)}, ${fDzien(m.t)}, ${fGodz(m.t)}. Czas gry ${czas(m.c)}, patch ${e(m.p)}${m.pod ? ', koniec przez poddanie' : ''}.</p></div></div>${cele}</div><div class="uk1">${t('Moja drużyna', [...os('A'), ja], 'w')}${ekipy}</div>${wszystkoMeczu(A, m)}`;
+  return `<div class="hero maly"><div class="kto">${iChamp(j.ch, 96)}<div><h1>${ar && m.pl ? `${m.pl}. miejsce` : m.w ? 'Wygrana' : 'Porażka'}<small>${e(champ(j.ch))}</small></h1><p class="rangi">${TRYB[m.tr]}, ${e(U.nazwaKonta(m.k))} (${e(p0.serwer)}), ${fDzien(m.t)}, ${fGodz(m.t)}. Czas gry ${czas(m.c)}, patch ${e(m.p)}${m.pod ? ', koniec przez poddanie' : ''}.</p></div></div>${cele}</div><div class="uk1">${t('Moja drużyna', [...os('A'), ja], 'w')}${ekipy}</div>${wszystkoMeczu(A, m)}`;
 }
 function meczCs(A, m) {
   const j = m.ja, os = (s) => m[s].map((p) => ({ h: `<a class="nz" href="${e(gLink(A, p[0]))}">${e(nick('cs', p[0]))}</a>`, lv: p[1], k: p[2], d: p[3], a: p[4], adr: p[5], hs: p[6], mvp: p[7] })), ja = { h: `<span class="nz">${e(D.cs.profil.nick)}</span>`, lv: m.l, ...j, ja: 1 };
@@ -168,13 +166,58 @@ function kontry(A, ms, min, ile = 60) {
 }
 const minim = (A, d, op) => `<label class="lp">Od ilu meczów <select data-s="min">${op.map((v) => `<option${String(A.f.min || d) === String(v) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
 
+/* ---------- ogólnie ---------- */
+const kolor = (wr) => (wr > 0.5 ? 'w' : wr < 0.5 ? 'l' : '');
+const sek = (tyt, opis, tresc, link = '') => (tresc ? `<section class="sek"><header><div><h2>${tyt}</h2>${opis ? `<p>${opis}</p>` : ''}</div>${link}</header>${tresc}</section>` : '');
+// Skrajne wyniki: mała próba ciągnie do 50%, więc 3–0 nie wygrywa z 40–20.
+const ocena = (x) => (x.w + 5) / (x.n + 10);
+const skrajne = (x, min) => { const y = x.filter((z) => z.n >= min).sort((a, b) => ocena(b) - ocena(a)); return y.length > 1 ? [y[0], y.at(-1)] : [null, null]; };
+function najNaj(A, ms, W) { // dwa rzędy: co idzie najlepiej i co najgorzej, w tych samych kolumnach
+  const cs = A.gra === 'cs', min = ms.length >= 300 ? 10 : ms.length >= 80 ? 5 : 3, war = (t) => (W.find((x) => x[0] === t) || ['', '', []])[2], kiedy = adres(A.k, 'kiedy'), tlo = (ch) => `<img class="tl" src="${e(url.splash(ch))}" alt="" loading="lazy">`;
+  const gr = L.gracze(ms, 'A').map((x) => ({ ...x, naz: krotkiNick(nick(A.gra, x.id)), ik: ikonaGracza(A.gra, x.id, 58), href: gLink(A, x.id) })), pora = ['Pora dnia', war('Godzina').map((x) => ({ ...x, naz: `${x.naz.replace('–', ':00–')}:00`, href: kiedy }))];
+  const kol = cs ? [['Mapa', poIlosci(grupuj(ms, (m) => m.m)).map((x) => ({ ...x, href: adres(A.k, 'mapa', x.naz), naz: mapa(x.naz) }))], ['Z kim', gr], ['Skład', war('Ze znajomymi').map((x) => ({ ...x, href: kiedy }))], ['Dzień', war('Dzień tygodnia').map((x) => ({ ...x, href: kiedy }))], pora]
+    : [['Champion', poIlosci(grupuj(ms, (m) => m.ja.ch)).map((x) => ({ ...x, tl: tlo(x.naz), href: adres(A.k, 'champion', x.naz), naz: champ(x.naz) }))], ['Rola', Object.entries(POZ).map(([k, n]) => ({ ...w(n, ms.filter((m) => m.ja.po === k)), ik: iRola(k, 50), href: adres(A.k, 'ogolnie', '', { rola: k }) }))], ['Z kim', gr], ['Przeciwko komu', zBilansem(grupuj(ms.filter((m) => m.o !== undefined), (m) => m.B[m.o][1])).map((x) => ({ ...x, tl: tlo(x.naz), href: adres(A.k, 'kontry'), naz: champ(x.naz) }))], pora];
+  const S = kol.map(([t, x]) => [t, ...skrajne(x, min)]), kaf = (t, x, kl) => (x ? `<a class="fk ${kl}" href="${e(x.href)}">${x.tl || ''}<small>${t}</small>${x.ik ? `<span class="fi">${x.ik}</span>` : ''}<b>${e(x.naz)}</b><strong>${pc(x.wr)}</strong><span>${wl(x)} w ${l(x.n)} ${odm(x.n, 'meczu', 'meczach', 'meczach')}</span></a>` : `<div class="fk"><small>${t}</small><span>za mało meczów</span></div>`);
+  return S.some((x) => x[1]) ? sek('Co mi idzie, a co nie', `Najlepszy i najgorszy wynik w każdej kategorii, licząc od ${min} meczów. Im więcej meczów, tym pewniejszy wynik.`, `<div class="naj"><h3 class="w">Najlepiej</h3>${S.map(([t, x]) => kaf(t, x, 'w')).join('')}<h3 class="l">Najgorzej</h3>${S.map(([t, , x]) => kaf(t, x, 'l')).join('')}</div>`) : '';
+}
+function jakGram(A, ms) {
+  const st = A.gra === 'cs' ? L.statyCs : L.statyLol, s = st(ms), wy = st(ms.filter((m) => m.w)), pr = st(ms.filter((m) => !m.w)), os = ms.length >= 40 ? st(ms.slice(-20)) : null;
+  const slupek = (v, mx, kl, f) => `<td class="po"><span>${f(v)}</span><i class="${kl}" style="width:${v && mx ? (100 * v / mx).toFixed(0) : 0}%"></i></td>`;
+  const tab = ([tyt, pola]) => panel(tyt, `<table class="jak"><thead><tr><th scope="col">Średnio w meczu</th><th scope="col">Zawsze</th>${os ? '<th scope="col">Ostatnie 20</th>' : ''}<th scope="col">Gdy wygrywam</th><th scope="col">Gdy przegrywam</th></tr></thead><tbody>${pola.map(([n, v, f, opis, kier]) => {
+    const a = v(s), o = os && v(os), zm = a && o != null ? (o - a) / a : 0, lepiej = Math.abs(zm) < 0.04 ? '' : zm * kier > 0 ? 'w' : 'l', mx = Math.max(v(wy) || 0, v(pr) || 0);
+    return `<tr><th scope="row">${n}${opis ? `<small>${opis}</small>` : ''}</th><td><b>${f(a)}</b></td>${os ? `<td class="${lepiej}">${lepiej ? `<i class="strz" aria-label="${lepiej === 'w' ? 'lepiej' : 'gorzej'} niż zwykle">${zm > 0 ? '▲' : '▼'}</i>` : ''}${f(o)}</td>` : ''}${slupek(v(wy), mx, 'w', f)}${slupek(v(pr), mx, 'l', f)}</tr>`;
+  }).join('')}</tbody></table>`);
+  const [g1, ...rest] = JAK[A.gra];
+  return `<div class="uk2">${tab(g1)}<div class="slup">${rest.map(tab).join('')}</div></div>`;
+}
+function kontaObok(A, ms) { // tylko przy sumie: te same liczby dla każdego konta osobno
+  const x = D.lol.konta.map((_, i) => ({ K: U.konto('lol' + i), ms: ms.filter((m) => m.k === i) })).filter((y) => y.ms.length).map((y) => ({ ...y, ...bilans(y.ms), s: L.statyLol(y.ms), ch: poIlosci(grupuj(y.ms, (m) => m.ja.ch))[0].naz, href: adres('lol' + y.K.nr, 'ogolnie') }));
+  return x.length < 2 ? '' : panel('Konta obok siebie', tabela(A, { id: 'x', sort: '-', kl: 'obok', wiersze: x, kol: [{ n: 'Konto', h: (y) => `<a class="nz" href="${e(y.href)}">${y.K.avatar ? U.img(y.K.avatar, 'ig', 40) : ''}<span>${e(y.K.nazwa)}</span></a>` }, { n: 'Ranga', kl: 'lewo', h: (y) => `${e(y.K.ranga)}${y.K.punkty ? ', ' + e(y.K.punkty) : ''}` }, KOL.pas, KOL.wr, KOL.wl, KOL.n, { n: 'KDA', h: (y) => l(y.s.kda, 2) }, { n: 'CS na minutę', kl: 's3', h: (y) => l(y.s.cs, 1) }, { n: 'Obrażenia na minutę', kl: 's3', h: (y) => l(y.s.dmg) }, { n: 'Najczęściej gram', kl: 'lewo s2', h: (y) => `<span class="nz">${iChamp(y.ch, 34)}<span>${e(champ(y.ch))}</span></span>` }] }));
+}
+function ogolnie(A, ms, K) {
+  const cs = A.gra === 'cs', b = bilans(ms), s = cs ? L.statyCs(ms) : L.statyLol(ms), W = warunki(A, ms), war = (t) => warPanel(A, W.find((x) => x[0] === t) || ['', '', []]), ost = ms.slice(-20), bo = bilans(ost), rozn = Math.round((bo.wr - b.wr) * 100), sek_ = suma(ms, (m) => m.c), f = A.f;
+  const opisF = [cs ? (f.mapa ? mapa(f.mapa) : 'wszystkie mapy') : (trybyKonta(K.ms).find(([k]) => k === (f.tryb || '')) || ['', ''])[1].replace('Wszystkie', 'wszystkie tryby'), !cs && f.rola ? POZ[f.rola] : '', ekipa(f).length ? 'razem z ' + ekipa(f).map(krotkiNick).join(', ') : ''].filter(Boolean).join(', ');
+  const kafel = (t, duze, pod, kl = '', dod = '') => `<div class="bl"><h3>${t}</h3><b class="${kl}">${duze}</b>${dod}<p>${pod}</p></div>`;
+  const bil = [
+    kafel('Winrate', pc(b.wr, 1), `${wygr(b.w)}, ${por(b.l)}`, kolor(b.wr), pasek(b)),
+    cs ? kafel('K/D', l(s.kd, 2), `${l(s.adr, 1)} ADR, ${pc(s.hs)} headshotów`) : kafel('KDA', l(s.kda, 2), `Średnio ${l(s.k, 1)} / ${l(s.d, 1)} / ${l(s.a, 1)}`),
+    ms.length > 20 ? kafel('Forma, ostatnie 20', pc(bo.wr), rozn ? `O ${Math.abs(rozn)} ${odm(Math.abs(rozn), 'punkt', 'punkty', 'punktów')} ${rozn > 0 ? 'lepiej' : 'gorzej'} niż zwykle` : 'Tak samo jak zwykle', kolor(bo.wr), pasek(bo)) : '',
+    cs ? kafel('Rozegrane', l(b.n), `${l(suma(ms, (m) => m.ro))} rund`) : kafel('Czas w grze', godz(sek_), `${mecze(b.n)}, średnio ${czas(sek_ / b.n)}`),
+  ].join('');
+  const rywale = cs ? [] : zBilansem(grupuj(ms.filter((m) => m.o !== undefined), (m) => m.B[m.o][1])).filter((y) => y.n >= 4).map((y) => ({ ...y, naz: champ(y.naz), ik: iChamp(y.naz, 34) })), por10 = (z) => [...rywale].sort((x, y) => z * (ocena(x) - ocena(y))).slice(0, 10);
+  return `<header class="tyt"><h1>${e(K.nazwa)}</h1><p>${mecze(b.n)} od ${fKrotko(ms[0].t)} do ${fKrotko(ms.at(-1).t)}, ${e(opisF)}</p></header>
+    <div class="bilans">${bil}</div>${pasmo(ms, 'g')}${A.k === 'lol' ? kontaObok(A, ms) : ''}
+    ${najNaj(A, ms, W)}
+    ${sek('Jak gram', 'Średnie z meczu. Strzałka mówi, czy ostatnie 20 meczów jest lepsze, czy gorsze niż zwykle.', jakGram(A, ms), wiec(A, 'wszystko', 'Wszystkie staty'))}
+    ${cs ? sek('Mapy', '', kartyMap(A, ms), wiec(A, 'mapy', 'Wszystkie mapy')) : sek('Najczęściej grani championi', '', kartyChamp(A, ms), wiec(A, 'championi', 'Wszyscy championi'))}
+    ${sek(cs ? 'Z kim gram' : 'Z kim i przeciwko komu', cs ? 'Winrate, gdy gramy w jednej drużynie.' : 'Rywale to championi z mojej linii, co najmniej 4 mecze.', `<div class="uk3">${panel('Najczęściej gram z', topGracze(A, ms, 10), { link: wiec(A, 'gracze', 'Wszyscy') })}${cs ? war('Ze znajomymi') + war('Jak wyrównany mecz') : panel('Najtrudniejsi rywale', por10(1).length ? mala(A, 'Champion', por10(1)) : '', { link: wiec(A, 'kontry', 'Wszyscy') }) + panel('Najłatwiejsi rywale', por10(-1).length ? mala(A, 'Champion', por10(-1)) : '')}</div>`)}
+    ${sek('Kiedy wygrywam', 'Kreska na środku paska to 50%.', `<div class="uk3">${cs ? war('Moje K/D w meczu') : war('Role') + war('Tryby') + war('Czas meczu')}${war('Godzina')}${war('Dzień tygodnia')}${war('Mecz po meczu')}</div>`, wiec(A, 'kiedy', 'Więcej warunków'))}
+    ${sek('Jak to szło w czasie', '', `<div class="czasw"><div class="slup">${panel('Forma', forma(ms), { opis: 'Winrate z 20 meczów przed każdym punktem.' })}${rangaWykres(A, K)}${panel('Rok gier', kalendarz(ms), { opis: 'Niebieski dzień był na plus, czerwony na minus. Im mocniejszy kolor, tym bardziej.'.replace('Niebieski', cs ? 'Zielony' : 'Niebieski') })}</div>${war('Miesiące')}</div>`)}
+    ${sek('Ostatnie mecze', '', lista(A, ms.slice(-10), 10, false), wiec(A, 'mecze', 'Wszystkie mecze'))}`;
+}
+
 export const V = {
-  ogolnie: (A, ms, K) => {
-    const cs = A.gra === 'cs', W = warunki(A, ms), znajdz = (t) => warPanel(A, W.find((x) => x[0] === t) || ['', '', []]);
-    return `${hero(A, ms, K)}${pasmo(ms, 'g')}${cs ? kartyMap(A, ms) : kartyChamp(A, ms)}
-      <div class="uk3">${panel('Najczęściej gram z', topGracze(A, ms), { link: wiec(A, 'gracze', 'Wszyscy') })}${cs ? znajdz('Jak wyrównany mecz') : panel('Najgorsze kontry', kontryMale(A, ms), { link: wiec(A, 'kontry', 'Wszystkie') })}<div class="slup">${znajdz(cs ? 'Ze znajomymi' : 'Role')}${znajdz(cs ? 'Mecz po meczu' : 'Strona mapy')}</div>${panel('Miesiące', mala(A, 'Miesiąc', (W.find((x) => x[0] === 'Miesiące') || ['', '', []])[2].slice(0, 9)))}${panel('Statystyki', porownanie(A, ms), { kl: 'szer', link: wiec(A, 'wszystko', 'Wszystkie staty') })}<div class="slup szer">${panel('Forma', forma(ms), { opis: 'Winrate z 20 meczów przed każdym punktem.' })}${rangaWykres(A, K)}${panel('Rok gier', kalendarz(ms), { opis: 'Kolor mówi, czy dzień był na plus, a nasycenie, jak bardzo.' })}</div></div>
-      ${panel('Ostatnie mecze', lista(A, ms.slice(-8), 8, false), { link: wiec(A, 'mecze', 'Wszystkie mecze'), kl: 'goly' })}`;
-  },
+  ogolnie,
   mecze: (A, ms) => lista(A, ms),
   gracze: (A, ms) => {
     const pr = A.f.str === 'B', min = Number(A.f.min) || (pr ? 2 : 3), q = (A.f.q || '').toLowerCase(), cs = A.gra === 'cs';
@@ -219,4 +262,3 @@ export const V = {
   mecz: (A) => { const m = D[A.gra].mecze.find((x) => x.i === A.id); return !m ? '<p class="pusto">Nie ma takiego meczu w bazie.</p>' : A.gra === 'cs' ? meczCs(A, m) : meczLol(A, m); },
 };
 function l0(v) { return l(v); }
-function kontryMale(A, ms) { const x = zBilansem(grupuj(ms.filter((m) => m.o !== undefined), (m) => m.B[m.o][1])).filter((y) => y.n >= 4).sort((a, b) => a.wr - b.wr || b.n - a.n).slice(0, 8); return x.length ? mala(A, 'Przeciwnik', x.map((y) => ({ ...y, naz: champ(y.naz), ik: iChamp(y.naz, 28) }))) : ''; }

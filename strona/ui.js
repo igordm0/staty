@@ -56,17 +56,19 @@ export function pierscien({ r = 110, proc = 0, kolor = '#888', tekst = '', obraz
 export function konto(id) {
   if (id === 'cs') {
     const p = D.cs.profil, g = p.gry?.cs2 || p.gry?.csgo, lvl = g?.lvl || (g?.elo ? L.lvlZElo(g.elo) : 0), od = L.FACEIT_PROGI[lvl - 1], doo = L.FACEIT_PROGI[lvl];
-    return { id, gra: 'cs', gn: 'CS2 na FACEIT', nick: p.nick, avatar: p.avatar, ms: D.cs.mecze, stan: D.cs.stan, kolor: LVL[lvl] || '#888', znak: lvl ? String(lvl) : '?', proc: g?.elo && doo ? (g.elo - od) / (doo - od) : g?.elo ? 1 : 0,
+    return { id, gra: 'cs', gn: 'CS2 na FACEIT', nazwa: 'FACEIT', nick: p.nick, avatar: p.avatar, ms: D.cs.mecze, stan: D.cs.stan, kolor: LVL[lvl] || '#888', znak: lvl ? String(lvl) : '?', proc: g?.elo && doo ? (g.elo - od) / (doo - od) : g?.elo ? 1 : 0,
       ranga: g?.elo ? `Poziom ${lvl}` : 'Bez rangi', punkty: g?.elo ? `${l(g.elo)} elo` : '', od: g?.elo ? l(od) : '', doo: doo ? l(doo) : '', brak: doo && g?.elo ? `${l(doo - g.elo)} do poziomu ${lvl + 1}` : '', recznie: g?.kiedy };
   }
   const i = id === 'lol' ? 0 : +id.slice(3), k = D.lol.konta[i], p = k.profil, naj = (x) => x.rangi.find((r) => r.kolejka === 'RANKED_SOLO_5x5' && r.tier) || x.rangi.find((r) => r.tier);
-  if (id === 'lol') return { id, gra: 'lol', gn: 'League of Legends', nick: 'Oba konta', avatar: '', ms: D.lol.mecze, stan: k.stan, kolor: '#c8a45c', znak: '2', proc: 1, ranga: D.lol.konta.map((x) => { const r = naj(x.profil); return `${x.profil.serwer} ${r ? L.rangaTekst(r) : 'bez rangi'}`; }).join(', '), punkty: '', od: '', doo: '', brak: '' };
+  if (id === 'lol') return { id, gra: 'lol', gn: 'League of Legends', nazwa: 'LoL razem', nick: 'LoL razem', avatar: '', ms: D.lol.mecze, stan: k.stan, kolor: '#c8a45c', znak: String(D.lol.konta.length), proc: 1, ranga: '', punkty: '', od: '', doo: '', brak: '' };
   const r = naj(p), wys = r && ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier), nast = r && !wys ? L.lpTekst(L.rangaLp({ ...r, lp: 0 }) + 100).replace(/, .*/, '').replace(/\+.*/, '') : '';
-  return { id, gra: 'lol', nr: i, gn: `League of Legends ${p.serwer}`, serwer: p.serwer, nick: p.nick, tag: p.tag, avatar: p.ikona ? url.ikona(p.ikona) : '', poziom: p.poziom, ms: D.lol.mecze.filter((m) => m.k === i), stan: k.stan, rangi: p.rangi,
+  return { id, gra: 'lol', nr: i, gn: `League of Legends ${p.serwer}`, nazwa: `${p.nick}#${p.tag}`, serwer: p.serwer, nick: p.nick, tag: p.tag, avatar: p.ikona ? url.ikona(p.ikona) : '', poziom: p.poziom, ms: D.lol.mecze.filter((m) => m.k === i), stan: k.stan, rangi: p.rangi,
     kolor: r ? kolorTier(r.tier) : '#777', znak: r ? L.rangaTekst(r).charAt(0) + (wys ? '' : RZYM[r.div]) : '?', proc: r ? r.lp / 100 : 0, ranga: r ? `${L.rangaTekst(r)}` : 'Bez rangi', punkty: r ? `${r.lp} LP` : '', kolejka: r ? KOLEJKA[r.kolejka] || '' : '',
     od: r ? L.rangaTekst(r) : '', doo: nast, brak: nast ? `${100 - r.lp} LP do awansu` : '' };
 }
-export const KONTA = () => ['cs', ...D.lol.konta.map((_, i) => 'lol' + i), ...(D.lol.konta.length > 1 ? ['lol'] : [])];
+// Kolejność kart w lobby: konta LoL i FACEIT, a suma kont LoL na środku.
+export const KONTA = () => { const k = [...D.lol.konta.map((_, i) => 'lol' + i), 'cs']; if (D.lol.konta.length > 1) k.splice(Math.floor(k.length / 2), 0, 'lol'); return k; };
+export const nazwaKonta = (i) => { const p = D.lol.konta[i].profil; return `${p.nick}#${p.tag}`; };
 export const graKonta = (id) => (id === 'cs' ? 'cs' : 'lol');
 export const nick = (gra, id) => D[gra].gracze[id] || '?';
 export const ikonaGracza = (gra, id, r = 34) => { const i = gra === 'lol' && D.lol.ikony?.[id]; return i ? img(url.ikona(i), 'ig', r) : `<span class="ig lit" style="width:${r}px;height:${r}px;font-size:${Math.round(r * 0.42)}px">${e(krotkiNick(nick(gra, id)).charAt(0).toUpperCase())}</span>`; };
@@ -114,7 +116,7 @@ export function tabela(A, { id, kol, wiersze, sort, ile = 0, kl = '' }) {
 }
 export const KOL = {
   naz: (n, h, v) => ({ k: 'naz', n, txt: 1, v: v || ((w) => String(w.naz)), h }), pas: { pas: 1 },
-  wr: { k: 'wr', n: 'Winrate', v: (w) => w.wr, h: (w) => `<b>${pc(w.wr)}</b>` }, wl: { k: 'wl', n: 'Bilans', v: (w) => w.w - w.l, h: wl }, n: { k: 'n', n: 'Mecze', v: (w) => w.n, h: (w) => l(w.n) },
+  wr: { k: 'wr', n: 'Winrate', v: (w) => w.wr, h: (w) => `<b class="${w.n < MALO || w.wr === 0.5 ? '' : w.wr > 0.5 ? 'w' : 'l'}">${pc(w.wr)}</b>` }, wl: { k: 'wl', n: 'Bilans', v: (w) => w.w - w.l, h: wl }, n: { k: 'n', n: 'Mecze', v: (w) => w.n, h: (w) => l(w.n) },
   forma: { k: 'fo', n: 'Ostatnie 12', kl: 's2', v: (w) => L.suma(w.ms.slice(-12), (m) => m.w) / Math.min(12, w.ms.length), h: (w) => mini(w.ms) }, ost: { k: 'ost', n: 'Ostatnio', kl: 's3', v: (w) => w.ost, h: (w) => fKrotko(w.ost) },
 };
 export const zBilansem = (g) => [...g].map(([naz, ms]) => ({ naz, ms, ...L.bilans(ms), ost: ms.at(-1).t }));
