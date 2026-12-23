@@ -58,7 +58,12 @@ jobs:
 
       # po zapisie bazy, bo git pull mógł przynieść nowszą wersję strony i skryptów
       - name: Zbuduj dane strony
-        run: node zbieraj/buduj.mjs
+        run: |
+          node zbieraj/buduj.mjs
+          # Pages trzyma pliki 10 minut w pamięci przeglądarki. Dopisek z numerem kodu sprawia, że nowa wersja wchodzi od razu i cała naraz.
+          W=$(git log -1 --format=%h -- strona)
+          sed -i -E "s#(from '\./[a-z]+\.js)'#\1?v=$W'#; s#(src=\"app\.js|href=\"styl\.css)\"#\1?v=$W\"#" strona/*.js strona/index.html
+          grep -q "app.js?v=$W" strona/index.html && grep -q "licz.js?v=$W" strona/ui.js
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
