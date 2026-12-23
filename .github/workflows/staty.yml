@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Testy
+        if: github.event_name == 'push'
         run: npm test
 
       - name: Pobierz nowe mecze

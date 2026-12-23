@@ -52,7 +52,8 @@ export function swiat({ ziarno = 7, ileF = 315, ileL = [150, 420], teraz = Date.
 
 export function serwer(s, opcje = {}) {
   const licznik = { razem: 0, r429: 0 };
-  const srv = http.createServer((q, o) => {
+  const srv = http.createServer(async (q, o) => {
+    if (opcje.opoznienie) await new Promise((r) => setTimeout(r, opcje.opoznienie));
     const u = new URL(q.url, 'http://x'), p = u.pathname, g = (k, d) => Number(u.searchParams.get(k) ?? d);
     const daj = (kod, x, h = {}) => { o.writeHead(kod, { 'content-type': 'application/json', ...h }); o.end(JSON.stringify(x)); };
     licznik.razem++;

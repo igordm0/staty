@@ -46,9 +46,9 @@ test('zły albo brakujący klucz nie psuje reszty ani bazy', async () => {
 });
 
 test('przerwane pobieranie zapisuje postęp i daje się dokończyć', { timeout: 60000 }, async () => {
-  const b2 = path.join(dir, 'b2'); let razem = 0, proby = 0, w;
-  do { w = await start({ baza: b2, minuty: 0.012 }); razem += w.nowe; proby++; } while (w.jeszcze && proby < 60);
-  while ((w = await start({ baza: b2 })).nowe) razem += w.nowe;
+  const b2 = path.join(dir, 'b2'); let razem = 0, proby = 0, w; opcje.opoznienie = 2;
+  do { w = await start({ baza: b2, minuty: 0.01 }); razem += w.nowe; proby++; for (const s of Object.values(w.stan)) assert.equal(s.blad, undefined, 'brak czasu to nie awaria'); } while (w.jeszcze && proby < 60);
+  opcje.opoznienie = 0; while ((w = await start({ baza: b2 })).nowe) razem += w.nowe;
   assert.ok(proby > 1, 'test miał przerwać co najmniej raz');
   assert.equal(razem, s.F.length - 1 + s.L[0].length - 1 + s.L[1].length);
 });

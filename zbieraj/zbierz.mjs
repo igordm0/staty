@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Limit, klient, ZlyKlucz } from './klient.mjs';
+import { Limit, klient, ZlyKlucz, KoniecCzasu } from './klient.mjs';
 import { czytajJson, zapiszJson } from './baza.mjs';
 import { zbierzFaceit } from './faceit.mjs';
 import { zbierzLol } from './riot.mjs';
@@ -17,16 +17,17 @@ export async function zbierz({ konta, baza, klucze, minuty = 12, przerwa, limity
   const teraz = Date.now(), doKiedy = teraz + minuty * 60e3;
   const plikStan = path.join(baza, 'stan.json');
   const stan = czytajJson(plikStan, {});
-  let nowe = 0, jeszcze = false;
+  let nowe = 0, niedokonczone = false;
   const jedno = async (id, klucz, co) => {
     const s = (stan[id] ||= {});
     if (!klucz) { s.blad = 'brak klucza'; log(`${id}: brak klucza, pomijam`); return; }
     try {
       const w = await co();
       Object.assign(s, { ok: new Date(teraz).toISOString(), razem: w.razem, pelna: w.pelna }); delete s.blad;
-      nowe += w.nowe; if (!w.pelna && w.nowe) jeszcze = true;
+      nowe += w.nowe; if (!w.pelna) niedokonczone = true;
       log(`${id}: ${w.nowe} nowych, razem ${w.razem}${w.pelna ? '' : ', to jeszcze nie koniec'}`);
     } catch (e) {
+      if (e instanceof KoniecCzasu) { niedokonczone = true; s.pelna = false; delete s.blad; log(`${id}: zabrakło czasu, dokończę w następnym uruchomieniu`); return; }
       const kod = e instanceof ZlyKlucz ? 'zły klucz' : 'błąd';
       if (s.blad !== kod) s.odKiedy = new Date(teraz).toISOString();
       s.blad = kod; log(`${id}: ${e.message}`);
@@ -40,7 +41,7 @@ export async function zbierz({ konta, baza, klucze, minuty = 12, przerwa, limity
     (async () => { for (const k of konta.lol) await jedno(`lol/${folderLol(k)}`, klucze.riot, () => zbierzLol({ konto: k, folder: path.join(baza, 'lol', folderLol(k)), pobierz: r, log })); })(),
   ]);
   zapiszJson(plikStan, stan);
-  return { nowe, jeszcze, stan };
+  return { nowe, jeszcze: niedokonczone && nowe > 0, stan }; // bez postępu nie ma sensu uruchamiać się od razu znowu
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
