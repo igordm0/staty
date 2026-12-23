@@ -66,7 +66,7 @@ export function statyLol(ms) {
     n, kda: S('d') ? (S('k') + S('a')) / S('d') : n ? S('k') + S('a') : null, k: dziel(S('k'), n), d: dziel(S('d'), n), a: dziel(S('a'), n),
     cs: dziel(suma(lin, (m) => m.ja.cs), minL), g: dziel(S('g'), min), dmg: dziel(S('dmg'), min), v: dziel(suma(lin, (m) => m.ja.v), minL), kp: dziel(S('k') + S('a'), S('kt')),
     c: dziel(suma(ms, (m) => m.c), n), sk: dziel(S('sk'), n), k3: S('k3'), k4: S('k4'), k5: S('k5'), fb: dziel(S('fb'), n),
-    dp: dziel(S('dmg'), S('dt')), tw: dziel(S('tw'), n), zy: dziel(S('zy'), n), cs10: dziel(suma(lin, (m) => m.ja.cs10), lin.length),
+    dp: dziel(S('dmg'), S('dt')), tw: dziel(S('tw'), n), zy: dziel(S('zy'), ms.filter((m) => m.tr !== 'arena').length), cs10: dziel(suma(lin, (m) => m.ja.cs10), lin.length),
   };
 }
 
@@ -78,11 +78,12 @@ export const rangaLp = (r) => { const i = TIERY.indexOf(r.tier); return i >= 7 ?
 export const lpTekst = (v) => { if (v >= 2800) return `Mistrz+ ${Math.round(v - 2800)} LP`; const i = Math.floor(v / 400), d = Math.floor((v % 400) / 100); return `${NAZWY[i]} ${['IV', 'III', 'II', 'I'][d]}, ${Math.round(v % 100)} LP`; };
 
 // Pełne pola z meczu: średnie, suma i rekord dla wybranych meczów. idx = numery wierszy odpowiadające meczom ms.
-export function pelne(kol, wiersze, idx, ms, typ) {
+// bezZer: zero znaczy „nie dotyczy tego meczu” i nie wchodzi do średniej.
+export function pelne(kol, wiersze, idx, ms, typ, bezZer = typ === 'm') {
   let n = 0, s = 0, rek = null, ktory = null, sw = 0, nw = 0, sp = 0, np = 0;
   idx.forEach((i, j) => {
     const w = wiersze[i]; if (!w || !w.length) return; const v = w[kol] || 0;
-    if (typ === 'm' && !v) return; // moment, który się nie wydarzył, nie wchodzi do średniej
+    if (bezZer && !v) return;
     n++; s += v; if (ms[j].w) { sw += v; nw++; } else { sp += v; np++; }
     if (v && (rek === null || (typ === 'm' ? v < rek : v > rek))) { rek = v; ktory = ms[j]; }
   });

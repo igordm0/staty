@@ -109,7 +109,7 @@ export function lol(konta) {
         ch: ja.championName, po: poz(ja), k: ja.kills || 0, d: ja.deaths || 0, a: ja.assists || 0, lv: ja.champLevel || 0,
         cs: cs(ja), g: ja.goldEarned || 0, dmg: ja.totalDamageDealtToChampions || 0, dt: dmg, tk: ja.totalDamageTaken || 0, v: ja.visionScore || 0,
         kt: kille, k2: ja.doubleKills || 0, k3: ja.tripleKills || 0, k4: ja.quadraKills || 0, k5: ja.pentaKills || 0, sk: c.soloKills || 0, fb: ja.firstBloodKill ? 1 : 0,
-        cs10: c.laneMinionsFirst10Minutes || 0, tw: ja.turretTakedowns || 0, zy: ja.totalTimeSpentDead || 0,
+        cs10: c.laneMinionsFirst10Minutes || 0, tw: ja.turretTakedowns || 0, zy: arena ? 0 : ja.totalTimeSpentDead || 0,
         it: [0, 1, 2, 3, 4, 5, 6].map((n) => ja['item' + n] || 0), cz: [ja.summoner1Id || 0, ja.summoner2Id || 0], ru: ja.runa || ja.runy?.[0] || 0, ru2: ja.runa2 || 0,
       },
       A: A.map(g), B: B.map(g),
@@ -119,6 +119,7 @@ export function lol(konta) {
     const w = [];
     for (const [zr, pre] of [[ja, ''], [c, 'c.']]) for (const [k, v] of Object.entries(zr)) {
       const l = v === true ? 1 : v; if (NIE_STATY.test(k) || typeof l !== 'number') continue;
+      if (arena && k === 'totalTimeSpentDead') continue; // na Arenie Riot podaje tu więcej, niż trwał cały mecz
       if (!pola.has(pre + k)) pola.set(pre + k, pola.size); w[pola.get(pre + k)] = Math.round(l * 1000) / 1000;
     }
     wiersze.push(w);

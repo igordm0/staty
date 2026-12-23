@@ -133,20 +133,25 @@ const F = {
   sr: { i: (v) => l(v, v < 1 ? 2 : 1), l: (v) => l(v), u: (v) => pc(v, 1), pp: (v) => l(v, 1) + '%', b: (v) => pc(v, 1), s: czas, m: czas }, rek: { i: (v) => l(v, Number.isInteger(v) ? 0 : 2), l: (v) => l(v), u: (v) => pc(v), pp: (v) => l(v) + '%', b: () => '', s: czas, m: czas },
   suma: { i: (v) => l(v), l: (v) => l(v), b: (v) => `${l(v)} ${odm(v, 'raz', 'razy', 'razy')}`, s: godz },
 };
-const SREDNIE = /kda|Ratio|Rate|per Round|PerMinute|Advantage|largest|Largest|max|earliest|shortest|ADR|champLevel|highest/;
+const SREDNIE = /longest|kda|Ratio|Rate|per Round|PerMinute|Advantage|largest|Largest|max|earliest|shortest|ADR|champLevel|highest/;
 function wszystko(A, ms) {
   const P = D.pelne[A.gra]; if (!P) return '<p class="pusto">Wczytuję wszystkie statystyki…</p>';
-  const idx = ms.map((m) => m.ix), nr = new Map(P.pola.map((p, i) => [p, i])), slow = A.gra === 'cs' ? CS : LOL, opis = new Set(slow.flatMap((g) => g[1].map((x) => x[0])));
+  const nr = new Map(P.pola.map((p, i) => [p, i])), slow = A.gra === 'cs' ? CS : LOL, opis = new Set(slow.flatMap((g) => g[1].map((x) => x[0])));
   const resztki = P.pola.filter((p) => !opis.has(p) && !LOL_POMIN.has(p)).map((p) => [p, p.replace(/^c\./, '')]), q = (A.f.q || '').toLowerCase(); let ileP = 0;
-  const gr = [...slow, ...(resztki.length ? [['Pozostałe', resztki]] : [])].map(([naz, pola]) => {
-    const w = pola.filter(([k, n]) => nr.has(k) && (!q || n.toLowerCase().includes(q) || naz.toLowerCase().includes(q))).map(([k, n, t = 'i']) => ({ k, n, t, s: L.pelne(nr.get(k), P.wiersze, idx, ms, t) })).filter((x) => x.s.suma); ileP += w.length;
-    return w.length ? panel(naz, `<div class="przew"><table class="staty"><thead><tr><th>Statystyka</th><th>Średnio</th><th>Wygrane</th><th>Porażki</th><th>Rekord</th><th>Razem</th></tr></thead><tbody>${w.map(({ k, n, t, s }) => `<tr><td>${e(n)}</td><td><b>${F.sr[t](s.sr)}</b></td><td>${s.w == null ? '–' : F.sr[t](s.w)}</td><td>${s.p == null ? '–' : F.sr[t](s.p)}</td><td>${s.ktory && t !== 'b' ? `<a href="${e(adres(A.k, 'mecz', s.ktory.i))}">${F.rek[t](s.rek)}</a>` : ''}</td><td>${F.suma[t] && !SREDNIE.test(k) ? F.suma[t](s.suma) : ''}</td></tr>`).join('')}</tbody></table></div>`) : '';
-  }).join('');
-  return `<div class="nadtab"><p class="opis">${l(ileP)} ${odm(ileP, 'statystyka', 'statystyki', 'statystyk')} policzonych z ${l(ms.length)} ${odm(ms.length, 'meczu', 'meczów', 'meczów')}. Kliknij rekord, żeby otworzyć ten mecz.</p><input type="search" data-q placeholder="Szukaj statystyki" aria-label="Szukaj statystyki" value="${e(A.f.q || '')}"></div><div class="kolumny">${gr || '<p class="pusto">Nie ma takiej statystyki.</p>'}</div>`;
+  const bezAreny = ms.filter((m) => m.tr !== 'arena'), licz = (k, t) => { const z = k === 'totalTimeSpentDead' ? bezAreny : ms; return L.pelne(nr.get(k), P.wiersze, z.map((m) => m.ix), z, t, t === 'm' || k === 'longestTimeSpentLiving'); };
+  // Dwie kolumny układane po całych grupach, zawsze do tej krótszej, żeby tabela nie urywała się w połowie.
+  const kol = [['', 0], ['', 0]];
+  for (const [naz, pola] of [...slow, ...(resztki.length ? [['Pozostałe', resztki]] : [])]) {
+    const w = pola.filter(([k, n]) => nr.has(k) && (!q || n.toLowerCase().includes(q) || naz.toLowerCase().includes(q))).map(([k, n, t = 'i']) => ({ k, n, t, s: licz(k, t) })).filter((x) => x.s.suma); ileP += w.length;
+    if (!w.length) continue;
+    const c = kol[0][1] <= kol[1][1] ? kol[0] : kol[1]; c[1] += w.length + 4;
+    c[0] += panel(naz, `<div class="przew"><table class="staty"><thead><tr><th>Statystyka</th><th>Średnio</th><th>Wygrane</th><th>Porażki</th><th>Rekord</th><th>Razem</th></tr></thead><tbody>${w.map(({ k, n, t, s }) => `<tr><td>${e(n)}</td><td><b>${F.sr[t](s.sr)}</b></td><td>${s.w == null ? '–' : F.sr[t](s.w)}</td><td>${s.p == null ? '–' : F.sr[t](s.p)}</td><td>${s.ktory && t !== 'b' ? `<a href="${e(adres(A.k, 'mecz', s.ktory.i))}">${F.rek[t](s.rek)}</a>` : ''}</td><td>${F.suma[t] && !SREDNIE.test(k) ? F.suma[t](s.suma) : ''}</td></tr>`).join('')}</tbody></table></div>`);
+  }
+  return `<div class="nadtab"><p class="opis">${l(ileP)} ${odm(ileP, 'statystyka', 'statystyki', 'statystyk')} policzonych z ${l(ms.length)} ${odm(ms.length, 'meczu', 'meczów', 'meczów')}. Kliknij rekord, żeby otworzyć ten mecz.</p><input type="search" data-q placeholder="Szukaj statystyki" aria-label="Szukaj statystyki" value="${e(A.f.q || '')}"></div>${ileP ? `<div class="uk2 staty2">${kol.map((x) => `<div class="slup">${x[0]}</div>`).join('')}</div>` : '<p class="pusto">Nie ma takiej statystyki.</p>'}`;
 }
 function wszystkoMeczu(A, m) {
   const P = D.pelne[A.gra]; if (!P || !P.wiersze[m.ix]?.length) return ''; const w = P.wiersze[m.ix], nr = new Map(P.pola.map((p, i) => [p, i]));
-  return `<h2 class="tytsek">Wszystkie moje statystyki z tego meczu</h2><div class="kolumny trzy">${(A.gra === 'cs' ? CS : LOL).map(([naz, pola]) => { const x = pola.map(([k, n, t = 'i']) => [n, t, w[nr.get(k)]]).filter(([, , v]) => v); return x.length ? panel(naz, `<dl class="pary">${x.map(([n, t, v]) => `<div><dt>${n}</dt><dd>${t === 'b' ? 'tak' : F.rek[t](v)}</dd></div>`).join('')}</dl>`) : ''; }).join('')}</div>`;
+  return `<h2 class="tytsek">Wszystkie moje statystyki z tego meczu</h2><div class="kolumny">${(A.gra === 'cs' ? CS : LOL).map(([naz, pola]) => { const x = pola.map(([k, n, t = 'i']) => [n, t, w[nr.get(k)]]).filter(([, , v]) => v); return x.length ? panel(naz, `<dl class="pary">${x.map(([n, t, v]) => `<div><dt>${n.replace(', średnia z meczów', '')}</dt><dd>${t === 'b' ? 'tak' : F.rek[t](v)}</dd></div>`).join('')}</dl>`) : ''; }).join('')}</div>`;
 }
 
 /* ---------- buildy ---------- */

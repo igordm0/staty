@@ -39,3 +39,13 @@ test('rangi na jednej osi', () => {
   assert.equal(L.lpTekst(1913), 'Platyna I, 13 LP');
   assert.equal(L.lpTekst(L.rangaLp({ tier: 'MASTER', div: 'I', lp: 40 })), 'Mistrz+ 40 LP');
 });
+test('pełne pola: zero, które znaczy „nie dotyczy”, nie psuje średniej', () => {
+  const ms = [m(1), m(0), m(1)], w = [[10], [0], [20]];
+  assert.equal(L.pelne(0, w, [0, 1, 2], ms, 's').sr, 10);
+  assert.equal(L.pelne(0, w, [0, 1, 2], ms, 's', true).sr, 15);
+  assert.equal(L.pelne(0, w, [0, 1, 2], ms, 's').rek, 20); assert.equal(L.pelne(0, w, [0, 1, 2], ms, 'm').rek, 10);
+});
+test('czas na szaro liczony bez Areny', () => {
+  const s = L.statyLol([m(1, { c: 1800, tr: 'solo', ja: { zy: 100 } }), m(1, { c: 1800, tr: 'arena', ja: { zy: 0 } })]);
+  assert.equal(s.zy, 100);
+});
