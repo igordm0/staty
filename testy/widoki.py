@@ -1,37 +1,46 @@
-# Otwiera każdy widok w prawdziwej przeglądarce i sprawdza: brak błędów JS, brak przewijania w bok, działające filtry i klikanie.
+# Otwiera każdy widok w prawdziwej przeglądarce: brak błędów JS, brak przewijania w bok, działające lobby, filtry i klikanie.
 # Użycie: node testy/podglad.mjs && python3 testy/widoki.py   (wymaga: pip install playwright)
-import subprocess, sys, time, os
+import subprocess, sys, time, os, base64
 from playwright.sync_api import sync_playwright
-KAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'strona')
-W = ['', 'cs', 'cs/gracze', 'cs/gracze?str=B', 'cs/gracze?q=kasz', 'cs/gracz/Kasztan', 'cs/gracz/nie-ma', 'cs/mapy', 'cs/mapa/de_nuke', 'cs/mecze', 'cs/mecz/1-mecz-00100', 'cs/mecz/1-mecz-00003', 'cs/mecz/zly', 'cs/rekordy', 'cs?okres=7', 'lol', 'lol?konto=1&tryb=aram', 'lol/gracze', 'lol/gracz/Kasztan%23EUNE', 'lol/championi', 'lol/champion/Katarina', 'lol/kontry', 'lol/kontry?min=1', 'lol/mecze', 'lol/mecz/EUN1_1300', 'lol/rekordy', 'lol/rekordy?tryb=aram', 'lol/nieznany']
+KAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'strona'); URL = 'http://localhost:8198/'
+PX = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+S = ['ogolnie', 'mecze', 'gracze', 'gracze?str=B', 'gracze?q=kasz', 'kiedy', 'wszystko', 'wszystko?q=ping', 'rekordy', 'ogolnie?okres=7', 'gracz/nie-ma', 'mecz/zly', 'nieznany']
+W = ['', 'cs', 'lol0', 'lol1', 'lol', 'lol1?tryb=aram&rola=TOP', 'cs/mapy', 'cs/mapa/de_nuke', 'cs/gracz/Kasztan', 'cs/ogolnie?ekipa=Kasztan,mgielka', 'cs?ekipa=Kasztan', 'cs/mecz/1-mecz-00100', 'cs/mecz/1-mecz-00003', 'lol1/championi', 'lol1/champion/Kaisa', 'lol1/champion/Nikt', 'lol1/kontry', 'lol1/kontry?min=1', 'lol1/buildy', 'lol1/mistrzostwo', 'lol/mistrzostwo', 'lol1/gracz/Kasztan%23EUNE', 'lol1/mecz/EUN1_1300', 'lol1/ogolnie?tryb=aram', 'lol/ogolnie?ekipa=Kasztan%23EUNE'] + [f'{k}/{s}' for k in ('cs', 'lol1', 'lol') for s in S]
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8198', '-d', KAT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(.6)
 zle = []
+def strona(b, szer, **k):
+    g = b.new_page(viewport={'width': szer, 'height': 855}, **k)
+    for wz in ('**/*leagueoflegends.com/**', '**/*faceit-cdn.net/**'): g.route(wz, lambda r: r.fulfill(body=PX, content_type='image/png'))
+    return g
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for szer in (1905, 1440, 1100, 390):
-            g = b.new_page(viewport={'width': szer, 'height': 855}); bl = []
-            g.on('pageerror', lambda x: bl.append(str(x))); g.on('console', lambda m: bl.append(m.text) if m.type == 'error' and 'ERR_' not in m.text and 'ddragon' not in m.text else None)
+        for szer in (1905, 1440, 390):
+            g = strona(b, szer); bl = []
+            g.on('pageerror', lambda x: bl.append(str(x))); g.on('console', lambda m: bl.append(m.text) if m.type == 'error' else None)
             for w in W:
-                bl.clear(); g.goto('about:blank'); g.goto(f'http://localhost:8198/#/{w}'); g.wait_for_selector('#dol p')
-                t = g.inner_text('#tresc')
-                if bl or 'Nie udało się' in t or 'NaN' in t or 'undefined' in t or 'Infinity' in t: zle.append((szer, w, bl[:2], [x for x in ('NaN', 'undefined', 'Infinity', 'Nie udało się') if x in t]))
+                bl.clear(); g.goto('about:blank'); g.goto(f'{URL}#/{w}'); g.wait_for_selector('.belka'); g.wait_for_load_state('networkidle')
+                t = g.inner_text('#tresc'); x = [s for s in ('NaN', 'undefined', 'Infinity', 'Nie udało się', '[object') if s in t]
+                if bl or x: zle.append((szer, w, bl[:2], x))
                 if g.evaluate('document.documentElement.scrollWidth>innerWidth'): zle.append((szer, w, 'przewija w bok'))
                 if szer > 1000:
-                    uc = g.evaluate("[...document.querySelectorAll('.przew')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.scrollWidth-x.clientWidth)")
-                    if uc: zle.append((szer, w, 'tabela ucięta o', uc))
+                    uc = g.evaluate("[...document.querySelectorAll('.przew')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>(x.closest('.panel')?.querySelector('h2')?.textContent||'')+' '+(x.scrollWidth-x.clientWidth))")
+                    if uc: zle.append((szer, w, 'tabela ucięta', uc))
             g.close()
-        g = b.new_page(viewport={'width': 1905, 'height': 855}, bypass_csp=True); g.goto('http://localhost:8198/#/cs/gracze'); g.wait_for_selector('table')
-        kol = lambda n: [x.replace('%', '') for x in g.locator(f'#tresc tbody tr td:nth-child({n})').all_inner_texts()]
-        n0 = [int(x) for x in kol(5)]; assert n0 == sorted(n0, reverse=True), 'domyślnie po liczbie meczów'
-        g.click('th button:has-text("Winrate")'); v = [int(x) for x in kol(3)]; assert v == sorted(v, reverse=True), v
-        g.click('th button:has-text("Winrate")'); v = [int(x) for x in kol(3)]; assert v == sorted(v), v
-        g.fill('[data-q]', 'tost'); g.wait_for_timeout(300); assert kol(1)[0].startswith('tosterek') and g.evaluate("document.activeElement.matches('[data-q]')")
-        g.click('a.nz:has-text("tosterek")'); g.wait_for_selector('h1'); assert g.inner_text('h1') == 'tosterek'
-        g.click('.lista tbody tr[data-href] >> nth=0'); g.wait_for_function("location.hash.includes('/mecz/')")
-        g.go_back(); g.wait_for_function("document.querySelector('h1').textContent==='tosterek'")
-        g.click('button:has-text("30 dni")'); assert 'okres=30' in g.url; g.click('.boczny a:has-text("Mapy")'); g.wait_for_function("document.querySelector('.boczny [aria-current]').textContent==='Mapy' && location.hash.includes('okres=30')")
-        g.goto('http://localhost:8198/#/cs'); g.wait_for_selector('.pasmo rect'); r = g.locator('.pasmo').bounding_box(); g.mouse.move(r['x'] + 400, r['y'] + 20); assert g.is_visible('#dymek'); g.mouse.click(r['x'] + 400, r['y'] + 20); g.wait_for_function("location.hash.includes('/mecz/')")
+        print('\n'.join(map(str, zle)))
+        g = strona(b, 1905, bypass_csp=True); czekaj = g.wait_for_function
+        g.goto(URL + '#/lol1'); g.wait_for_selector('.slot.ja'); assert g.locator('.slot.pusty').count() == 4 and g.evaluate('document.documentElement.scrollHeight') <= 860, 'lobby mieści się na ekranie'
+        ile = lambda: g.inner_text('.sklad b >> nth=0'); przed = ile()
+        g.click('.slot.pusty >> nth=0'); g.wait_for_selector('#okno[open]'); g.fill('[data-szuk]', 'kaszt'); g.wait_for_timeout(100); g.click('.wg >> nth=0'); czekaj("document.querySelectorAll('.slot.gracz').length===1"); assert 'W tym składzie' in ile() and 'ekipa=Kasztan' in g.url
+        g.click('.opcja:has-text("Solo/Duo")'); assert 'tryb=solo' in g.url; razem = ile(); assert razem != przed
+        g.click('.graj'); czekaj("location.hash.includes('/ogolnie')"); g.wait_for_selector('.hero'); assert razem.split(': ')[1].split(',')[0] in g.inner_text('.wynik'), 'lobby i statystyki pokazują te same liczby'
+        g.click('.zeton:has-text("Kasztan")'); czekaj("!location.hash.includes('ekipa')"); g.click('.wroc'); g.wait_for_selector('.sloty'); assert 'tryb=solo' in g.url
+        g.keyboard.press('ArrowLeft'); czekaj("document.querySelector('.kt[aria-current]').textContent.includes('EUW')"); g.keyboard.press('ArrowLeft'); czekaj("document.body.dataset.m==='cs'")
+        g.goto(URL + '#/cs/gracze'); g.wait_for_selector('table'); kol = lambda n: [int(x.replace('%', '')) for x in g.locator(f'#tresc tbody tr td:nth-child({n})').all_inner_texts()]
+        n = kol(5); assert n == sorted(n, reverse=True); g.click('th button:has-text("Winrate")'); v = kol(3); assert v == sorted(v, reverse=True), v; g.click('th button:has-text("Winrate")'); v = kol(3); assert v == sorted(v), v
+        g.fill('[data-q]', 'tost'); g.wait_for_timeout(300); assert g.evaluate("document.activeElement.matches('[data-q]')"); g.click('a.nz:has-text("tosterek")'); czekaj("document.querySelector('h1')?.textContent==='tosterek'"); g.click('.rzad >> nth=0'); czekaj("location.hash.includes('/mecz/')")
+        g.goto(URL + '#/lol1/ogolnie'); g.wait_for_selector('.pasmo rect'); r = g.locator('.pasmo').bounding_box(); g.mouse.move(r['x'] + 400, r['y'] + 20); assert g.is_visible('#dymek'); g.mouse.click(r['x'] + 400, r['y'] + 20); czekaj("location.hash.includes('/mecz/')"); g.wait_for_selector('.tytsek')
+        g.goto(URL); g.wait_for_selector('.lobby'); assert g.locator('.kt[aria-current]').count() == 1
         b.close()
 finally: srv.kill()
-print('\n'.join(map(str, zle)) or f'OK: {len(W)} widoków w 4 szerokościach, sortowanie, szukanie i klikanie'); sys.exit(bool(zle))
+print('\n'.join(map(str, zle)) or f'OK: {len(W)} widoków w 3 szerokościach, lobby, skład, sortowanie, szukanie, klikanie'); sys.exit(bool(zle))

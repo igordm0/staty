@@ -60,12 +60,13 @@ export function statyCs(wszystkie) {
 }
 
 export function statyLol(ms) {
-  const n = ms.length, S = (k) => suma(ms, (m) => m.ja[k]), min = suma(ms, (m) => m.c) / 60, lin = ms.filter((m) => m.tr !== 'aram' && m.tr !== 'arena');
+  const n = ms.length, S = (k) => suma(ms, (m) => m.ja[k]), min = suma(ms, (m) => m.c) / 60, lin = ms.filter((m) => m.tr !== 'aram' && m.tr !== 'arena') /* na innych mapach CS i wizja nic nie mówią */;
   const minL = suma(lin, (m) => m.c) / 60;
   return {
     n, kda: S('d') ? (S('k') + S('a')) / S('d') : n ? S('k') + S('a') : null, k: dziel(S('k'), n), d: dziel(S('d'), n), a: dziel(S('a'), n),
     cs: dziel(suma(lin, (m) => m.ja.cs), minL), g: dziel(S('g'), min), dmg: dziel(S('dmg'), min), v: dziel(suma(lin, (m) => m.ja.v), minL), kp: dziel(S('k') + S('a'), S('kt')),
     c: dziel(suma(ms, (m) => m.c), n), sk: dziel(S('sk'), n), k3: S('k3'), k4: S('k4'), k5: S('k5'), fb: dziel(S('fb'), n),
+    dp: dziel(S('dmg'), S('dt')), tw: dziel(S('tw'), n), zy: dziel(S('zy'), n), cs10: dziel(suma(lin, (m) => m.ja.cs10), lin.length),
   };
 }
 
@@ -75,3 +76,17 @@ const DYW = { IV: 0, III: 1, II: 2, I: 3 };
 export const rangaTekst = (r) => { const i = TIERY.indexOf(r.tier); return `${NAZWY[i] || r.tier}${i < 7 ? ' ' + r.div : ''}`; };
 export const rangaLp = (r) => { const i = TIERY.indexOf(r.tier); return i >= 7 ? 2800 + r.lp : i * 400 + (DYW[r.div] || 0) * 100 + r.lp; };
 export const lpTekst = (v) => { if (v >= 2800) return `Mistrz+ ${Math.round(v - 2800)} LP`; const i = Math.floor(v / 400), d = Math.floor((v % 400) / 100); return `${NAZWY[i]} ${['IV', 'III', 'II', 'I'][d]}, ${Math.round(v % 100)} LP`; };
+
+// Pełne pola z meczu: średnie, suma i rekord dla wybranych meczów. idx = numery wierszy odpowiadające meczom ms.
+export function pelne(kol, wiersze, idx, ms, typ) {
+  let n = 0, s = 0, rek = null, ktory = null, sw = 0, nw = 0, sp = 0, np = 0;
+  idx.forEach((i, j) => {
+    const w = wiersze[i]; if (!w || !w.length) return; const v = w[kol] || 0;
+    if (typ === 'm' && !v) return; // moment, który się nie wydarzył, nie wchodzi do średniej
+    n++; s += v; if (ms[j].w) { sw += v; nw++; } else { sp += v; np++; }
+    if (v && (rek === null || (typ === 'm' ? v < rek : v > rek))) { rek = v; ktory = ms[j]; }
+  });
+  return { n, suma: s, sr: dziel(s, n), w: dziel(sw, nw), p: dziel(sp, np), rek, ktory };
+}
+export const FACEIT_PROGI = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001];
+export const lvlZElo = (elo) => Math.max(1, FACEIT_PROGI.filter((p) => elo >= p).length);

@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com https://distribution.faceit-cdn.net https://assets.faceit-cdn.net; style-src 'self' 'unsafe-inline'">
 <title>Staty vvvelio</title>
-<meta name="description" content="Moje statystyki z FACEIT i League of Legends: winrate z graczami, mapy, championi, historia meczów.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151c26" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-title" content="Staty">
+<meta name="description" content="Moje statystyki z FACEIT i League of Legends: winrate z graczami, championi, kontry, mapy i historia meczów.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07090d">
 <link rel="icon" href="ikona.png">
 <link rel="apple-touch-icon" href="ikona.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://ddragon.leagueoflegends.com">
 <link rel="preload" href="fonty/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styl.css">
 </head>
-<body>
+<body data-m="lol" data-e="lobby">
+<div id="tlo" aria-hidden="true"></div>
 <header id="gora"></header>
+<p id="uwaga" role="status" hidden></p>
 <main id="tresc" tabindex="-1"><p class="pusto">Wczytuję mecze…</p></main>
-<footer id="dol"></footer>
+<footer id="dol"><p>Mecze zapisują się w mojej bazie na stałe. Bez gier własnych, meczów z botami i remake’ów. Dane: FACEIT Data API i Riot Games API.</p><p lang="en">Staty is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
+<dialog id="okno" aria-label="Wybór gracza"></dialog>
 <div id="dymek" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

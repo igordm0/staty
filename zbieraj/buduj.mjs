@@ -32,7 +32,7 @@ export function osoby() {
 const f1 = (p, ...k) => { for (const x of k) if (p[x] !== undefined && p[x] !== '') return num(p[x]); return 0; };
 
 export function faceit(mecze, profil) {
-  const os = osoby(), wyn = [];
+  const os = osoby(), wyn = [], pola = new Map(), wiersze = [];
   for (const m of mecze) {
     const moja = ['faction1', 'faction2'].find((f) => m.druzyny?.[f]?.sklad?.some((p) => p.id === profil.id));
     if (!moja) continue;
@@ -46,7 +46,7 @@ export function faceit(mecze, profil) {
       if (!my || !oni) { // brak statystyk, znamy tylko wynik i składy
         const bez = (f) => m.druzyny[f].sklad.filter((p) => p.id !== profil.id).map((p) => [os.dodaj(p.id, p.nick), p.lvl || 0]);
         if (!m.wynik?.winner) return;
-        wyn.push({ i: id, ...wsp, m: m.mapaWybrana || '', w: m.wynik.winner === moja ? 1 : 0, A: bez(moja), B: bez(obca) });
+        wyn.push({ i: id, ...wsp, m: m.mapaWybrana || '', w: m.wynik.winner === moja ? 1 : 0, A: bez(moja), B: bez(obca) }); wiersze.push([]);
         return;
       }
       const gr = (t) => t.players.filter((p) => p.player_id !== profil.id).map((p) => {
@@ -67,10 +67,13 @@ export function faceit(mecze, profil) {
         },
         A: gr(my), B: gr(oni),
       });
+      const w = [];
+      for (const [k, v] of Object.entries(s)) { const l = parseFloat(v); if (k === 'Result' || !Number.isFinite(l) || !l) continue; if (!pola.has(k)) pola.set(k, pola.size); w[pola.get(k)] = l; }
+      wiersze.push(w);
     });
   }
   for (const m of wyn) for (const k of ['A', 'B']) for (const p of m[k]) p[0] = os.korzen(p[0]);
-  return { gracze: os.lista(), mecze: wyn };
+  return { gracze: os.lista(), mecze: wyn, pelne: { pola: [...pola.keys()], wiersze } };
 }
 
 // Tryby, które nie są meczem przeciwko ludziom (boty, Rój, samouczek), oraz gry własne nie wchodzą do statystyk.
@@ -131,15 +134,16 @@ export async function buduj({ konta, baza, wyjscie, dd = {} }) {
   const stan = czytajJson(path.join(baza, 'stan.json'), {});
   const zapisz = (n, o) => fs.writeFileSync(path.join(wyjscie, n), JSON.stringify(o));
   const kf = konta.faceit[0], ff = path.join(baza, 'faceit', kf.nick), pf = czytajJson(path.join(ff, 'profil.json'));
-  const df = pf ? faceit(new Mecze(ff).lista(), pf) : { gracze: [], mecze: [] };
-  zapisz('faceit.json', { profil: { gry: {}, ...pf, nick: pf?.nick || kf.nick, avatar: pf?.avatar || kf.avatar || '' }, stan: stan[`faceit/${kf.nick}`] || {}, elo: czytajLinie(path.join(ff, 'elo.jsonl')).map((e) => [e.t, e.elo, e.lvl, e.gra]), ...df });
+  const { pelne: pcs, ...df } = pf ? faceit(new Mecze(ff).lista(), pf) : { gracze: [], mecze: [], pelne: { pola: [], wiersze: [] } };
+  zapisz('faceit-pelne.json', pcs);
+  zapisz('faceit.json', { profil: { gry: kf.recznie ? { cs2: kf.recznie } : {}, ...pf, nick: pf?.nick || kf.nick, avatar: pf?.avatar || kf.avatar || '' }, stan: stan[`faceit/${kf.nick}`] || {}, elo: czytajLinie(path.join(ff, 'elo.jsonl')).map((e) => [e.t, e.elo, e.lvl, e.gra]), ...df });
   const kl = konta.lol.map((k) => {
     const folder = path.join(baza, 'lol', folderLol(k));
     const p = czytajJson(path.join(folder, 'profil.json')) || { nick: k.nick, tag: k.tag, serwer: k.serwer, rangi: [], mistrzostwo: [] };
     return { profil: p, stan: stan[`lol/${folderLol(k)}`] || {}, rangi: czytajLinie(path.join(folder, 'rangi.jsonl')), mecze: new Mecze(folder).lista() };
   });
   const { pelne, szczegoly, ...dl } = lol(kl);
-  zapisz('lol.json', { konta: kl.map(({ mecze, ...r }) => r), dd, wersja: dd.w || '', championi: Object.fromEntries(Object.entries(dd.ch || {}).map(([k, v]) => [k, { n: v[0], k: v[1] }])), ...dl });
+  zapisz('lol.json', { konta: kl.map(({ mecze, ...r }) => r), dd, ...dl });
   zapisz('lol-pelne.json', pelne); zapisz('lol-szczegoly.json', szczegoly);
   zapisz('info.json', { zbudowano: Date.now() });
   return { faceit: df.mecze.length, lol: dl.mecze.length };
