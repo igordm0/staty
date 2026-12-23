@@ -189,7 +189,7 @@ tbody tr:hover>td{background:rgb(255 255 255/.045)}tr[data-href]{cursor:pointer}
 .ich,.iit,.icz,.iru{border-radius:4px;flex:none;display:inline-block;vertical-align:middle;background:var(--pole)}.iru{border-radius:50%;background:#05080d}img.brak{visibility:hidden}.pusty.iit,.pusty.icz,.pusty.iru{background:rgb(255 255 255/.07)}
 .mini{display:inline-block;vertical-align:middle}
 .zi{display:flex;align-items:center;gap:11px}.zi small{display:block;color:var(--ci);font-size:13px}
-.sklady tr.ja>td{background:var(--ja)!important}.sklady td{padding-block:5px}.itk{display:inline-flex;gap:3px}.dmg{display:block;min-width:120px}.dmg i{display:block;height:5px;background:var(--ak);border-radius:1px;margin-top:3px}.dmg b{font-weight:600}
+.sklady .r-cr{grid-template-columns:repeat(3,auto)}.sklady tr.ja>td{background:var(--ja)!important}.sklady td{padding-block:5px}.itk{display:inline-flex;gap:3px}.dmg{display:block;min-width:120px}.dmg i{display:block;height:5px;background:var(--ak);border-radius:1px;margin-top:3px}.dmg b{font-weight:600}
 .pary{margin:0}.pary>div{display:flex;justify-content:space-between;gap:14px;padding:5px 2px;border-bottom:1px solid color-mix(in srgb,var(--lin) 62%,transparent)}.pary>div:last-child{border:0}.pary dt{color:var(--ci)}.pary dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.duze{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.duze>div{padding:8px 2px}.duze dd{font-size:18px}
 
 /* ---------- lista meczów ---------- */
