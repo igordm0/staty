@@ -1,0 +1,10 @@
+{
+  "name": "staty",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test testy/*.test.mjs",
+    "zbierz": "node zbieraj/zbierz.mjs",
+    "buduj": "node zbieraj/buduj.mjs"
+  }
+}

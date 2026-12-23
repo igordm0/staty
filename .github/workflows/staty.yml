@@ -1,0 +1,72 @@
+name: Staty
+on:
+  schedule:
+    - cron: '23 */2 * * *' # co 2 godziny
+  push:
+    branches: [main]
+    paths-ignore: ['baza/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write # zapis nowych meczów do baza/
+  pages: write
+  id-token: write
+  actions: write # dokańczanie pobierania długiej historii kolejnym uruchomieniem
+
+concurrency:
+  group: staty
+  cancel-in-progress: false
+
+jobs:
+  staty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.strona.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Testy
+        run: npm test
+
+      - name: Pobierz nowe mecze
+        id: zbierz
+        run: node zbieraj/zbierz.mjs
+        env:
+          FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          MINUTY: 12
+
+      - name: Zbuduj dane strony
+        run: node zbieraj/buduj.mjs
+
+      - name: Zapisz bazę
+        run: |
+          git add baza
+          git diff --cached --quiet && exit 0
+          # samo "sprawdzone o..." zapisujemy najwyżej raz na dobę, żeby nie zaśmiecać historii
+          if [ -z "$(git diff --cached --name-only | grep -v '^baza/stan.json$')" ]; then
+            ost=$(git log -1 --format=%ct)
+            [ $(( $(date +%s) - ost )) -lt 86400 ] && exit 0
+          fi
+          git config user.name "staty-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Baza: ${{ steps.zbierz.outputs.nowe }} nowych meczów"
+          git pull -q --rebase origin main
+          git push -q
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: strona
+      - uses: actions/deploy-pages@v5
+        id: strona
+
+      - name: Pobierz dalszą część historii
+        if: steps.zbierz.outputs.jeszcze == 'true'
+        run: gh workflow run staty.yml
+        env:
+          GH_TOKEN: ${{ github.token }}

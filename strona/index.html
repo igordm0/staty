@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; style-src 'self' 'unsafe-inline'">
+<title>Staty vvvelio</title>
+<meta name="description" content="Moje statystyki z FACEIT i League of Legends: winrate z graczami, mapy, championi, historia meczów.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151c26" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Staty">
+<link rel="icon" href="ikona.png">
+<link rel="apple-touch-icon" href="ikona.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonty/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<header id="gora"></header>
+<main id="tresc" tabindex="-1"><p class="pusto">Wczytuję mecze…</p></main>
+<footer id="dol"></footer>
+<div id="dymek" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
