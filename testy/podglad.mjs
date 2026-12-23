@@ -1,7 +1,7 @@
 // Buduje strona/dane/ z wymyślonych meczów, żeby obejrzeć wygląd bez kluczy: node testy/podglad.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { swiat, serwer } from './atrapa.mjs';
-const s = swiat({ ileL: [220, 640] }), api = await serwer(s); process.env.FACEIT_API = process.env.RIOT_API = api.url;
+const s = swiat({ ileL: [220, 640, 90] }), api = await serwer(s); process.env.FACEIT_API = process.env.RIOT_API = api.url;
 const { zbierz } = await import('../zbieraj/zbierz.mjs'), { buduj } = await import('../zbieraj/buduj.mjs');
 const konta = JSON.parse(fs.readFileSync(new URL('../konta.json', import.meta.url))), baza = fs.mkdtempSync(path.join(os.tmpdir(), 'podglad-'));
 await zbierz({ konta, baza, klucze: { faceit: 'faceit-ok', riot: 'riot-ok' }, limity: { faceit: [[5000, 1000]], riot: [[5000, 1000]] }, log: () => {} });

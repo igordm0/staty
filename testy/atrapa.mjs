@@ -4,10 +4,11 @@ import http from 'node:http';
 export function los(ziarno) { let a = ziarno; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const NICKI = ['Kasztan', 'mgielka', 'Bober77', 'cichy_', 'Zaspany', 'tosterek', 'PanPieróg', 'wujek_Heniek', 'szybkiLopez', 'Nocny', 'kompocik', 'RybaPiła', 'dzwonek', 'Fasola', 'Trzmiel', 'gołąbPL', 'Lizak', 'ogorek99', 'StaryWilk', 'mrozek'];
 const DZIEN = 864e5;
+const MOJE = [['vvv', 'velio'], ['vvv', 'elio'], ['slodkakotka09', 'uwu']]; // te same konta co w konta.json
 // Terminy meczów w sesjach po 1-5, zwykle wieczorem.
 function terminy(ile, dni, teraz, r, trwa) { const t = []; let d = teraz - 5 * 36e5; while (t.length < ile) { const n = Math.min(ile - t.length, 1 + Math.floor(r() * 5)); for (let i = 0; i < n; i++) t.push(d - i * trwa); d -= (dni * DZIEN / ile) * n * (0.6 + r() * 0.8) + n * trwa; } return t.reverse(); }
 
-export function swiat({ ziarno = 7, ileF = 315, ileL = [150, 420], teraz = Date.now() } = {}) {
+export function swiat({ ziarno = 7, ileF = 315, ileL = [150, 420, 60], teraz = Date.now() } = {}) {
   const r = los(ziarno), z = (a, b) => a + Math.floor(r() * (b - a + 1)), w = (t) => t[Math.floor(r() * t.length)];
   const obcy = (p) => ({ id: `${p}-obcy-${z(1, 2500)}`, get nick() { return 'gracz' + this.id.split('-').pop(); } });
   const zestaw = (p, n, stali) => { const s = new Map(); while (s.size < n) { const i = z(0, 5); const x = stali && r() < 0.42 ? { id: `${p}-staly-${i}`, nick: NICKI[i] } : obcy(p); s.set(x.id, { id: x.id, nick: x.nick }); } return [...s.values()]; };
@@ -34,16 +35,16 @@ export function swiat({ ziarno = 7, ileF = 315, ileL = [150, 420], teraz = Date.
   const POZ = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
   const CH = { TOP: ['Garen', 'Darius', 'Camille', 'Kennen', 'Kayle', 'Aatrox', 'KSante'], JUNGLE: ['Kayn', 'LeeSin', 'Vi', 'Graves', 'Viego'], MIDDLE: ['Katarina', 'Ahri', 'Syndra', 'Yasuo', 'Zed', 'Viktor', 'Orianna'], BOTTOM: ['Kaisa', 'Yunara', 'Vayne', 'Jinx', 'Caitlyn', 'Ezreal'], UTILITY: ['Karma', 'Thresh', 'Nautilus', 'Lulu', 'Leona'] };
   const L = ileL.map((ile, ki) => {
-    const glowna = ki ? ['BOTTOM', ['Kaisa', 'Yunara', 'Vayne']] : ['MIDDLE', ['Katarina', 'Ahri']], out = [], plat = ki ? 'EUN1' : 'EUW1', tL = terminy(ile, 400, teraz, r, 28e5);
+    const glowna = ki ? ['BOTTOM', ['Kaisa', 'Yunara', 'Vayne']] : ['MIDDLE', ['Katarina', 'Ahri']], out = [], plat = ki ? 'EUN1' : 'EUW1', nr0 = ki === 2 ? 9000 : 1000, tL = terminy(ile, 400, teraz, r, 28e5);
     for (let i = 0; i < ile; i++) {
       const t = Math.floor(tL[i]), win = r() < (ki ? 0.49 : 0.53), poz = r() < 0.75 ? glowna[0] : w(POZ), q = r() < 0.7 ? 420 : w([440, 400, 450, 490, 0, 450]), aram = q === 450, remake = i === 5, czas = remake ? 190 : z(1100, 2500);
       const my = zestaw('l' + ki, 4, true), oni = zestaw('l' + ki, 5, false), zajete = new Set();
       const champ = (p) => { const pula = aram ? Object.values(CH).flat() : CH[p]; for (;;) { const c = w(pula); if (!zajete.has(c)) { zajete.add(c); return c; } } };
       const mch = !aram && poz === glowna[0] ? w(glowna[1]) : champ(poz); zajete.add(mch);
       const u = (o, p, tid, w2, ch) => ({ puuid: o.id + 'x'.repeat(20), riotIdGameName: o.nick, riotIdTagline: o.tag || 'EUNE', championName: ch || champ(p), championId: 1, teamPosition: aram ? '' : p, teamId: tid, win: w2, kills: z(0, 14), deaths: z(1, 11), assists: z(0, 16), champLevel: z(11, 18), totalMinionsKilled: p === 'UTILITY' ? z(10, 40) : z(90, 260), neutralMinionsKilled: p === 'JUNGLE' ? z(80, 160) : z(0, 20), goldEarned: z(7000, 17000), totalDamageDealtToChampions: z(7000, 38000), totalDamageTaken: z(9000, 35000), visionScore: z(8, 60), item0: 3006, item1: 6672, item2: 3031, item3: 0, item4: 0, item5: 0, item6: 3340, doubleKills: z(0, 2), tripleKills: r() < 0.1 ? 1 : 0, quadraKills: 0, pentaKills: r() < 0.01 ? 1 : 0, gameEndedInEarlySurrender: remake, challenges: { soloKills: z(0, 3), laneMinionsFirst10Minutes: z(40, 85) }, perks: { styles: [] } });
-      const inne = POZ.filter((p) => p !== poz), ja = { id: `lja${ki}`, nick: 'vvv', tag: ki ? 'elio' : 'velio' };
+      const inne = POZ.filter((p) => p !== poz), ja = { id: `lja${ki}`, nick: MOJE[ki][0], tag: MOJE[ki][1] };
       const ps = [...my.map((o, n) => u(o, inne[n], 100, win)), u(ja, poz, 100, win, mch), ...oni.map((o, n) => u(o, POZ[n], 200, !win))];
-      out.push({ id: `${plat}_${1000 + i}`, t, win, q, my, oni, poz, mch, liczy: q !== 0 && !remake, aram, ps, m: { metadata: { matchId: `${plat}_${1000 + i}` }, info: { gameCreation: t - czas * 1000 - 6e4, gameStartTimestamp: t - czas * 1000, gameEndTimestamp: t, gameDuration: czas, queueId: q, mapId: aram ? 12 : 11, gameMode: aram ? 'ARAM' : 'CLASSIC', gameType: q ? 'MATCHED_GAME' : 'CUSTOM_GAME', gameVersion: '16.24.1.1', participants: ps, teams: [{ teamId: 100, win, bans: [], objectives: { baron: { kills: 1 } } }, { teamId: 200, win: !win, bans: [], objectives: {} }] } } });
+      out.push({ id: `${plat}_${nr0 + i}`, t, win, q, my, oni, poz, mch, liczy: q !== 0 && !remake, aram, ps, m: { metadata: { matchId: `${plat}_${nr0 + i}` }, info: { gameCreation: t - czas * 1000 - 6e4, gameStartTimestamp: t - czas * 1000, gameEndTimestamp: t, gameDuration: czas, queueId: q, mapId: aram ? 12 : 11, gameMode: aram ? 'ARAM' : 'CLASSIC', gameType: q ? 'MATCHED_GAME' : 'CUSTOM_GAME', gameVersion: '16.24.1.1', participants: ps, teams: [{ teamId: 100, win, bans: [], objectives: { baron: { kills: 1 } } }, { teamId: 200, win: !win, bans: [], objectives: {} }] } } });
     }
     return out;
   });
@@ -66,7 +67,7 @@ export function serwer(s, opcje = {}) {
     if (p === '/players/f-ja/stats/cs2') return daj(200, { lifetime: { Matches: '315' }, segments: [] });
     if (p === '/players/f-ja/history') { if (g('offset', 0) > 1000 || g('limit', 20) > 100) return daj(400, {}); const od = g('from', Date.now() / 1000 - 30 * 86400), l = s.F.map((x) => x.h).filter((h) => h.finished_at >= od && h.finished_at <= g('to', 1e12)).reverse(); return daj(200, { items: l.slice(g('offset', 0), g('offset', 0) + g('limit', 20)) }); }
     if ((m = p.match(/^\/matches\/([^/]+)(\/stats)?$/))) { const x = s.F.find((y) => y.id === m[1]); const w = x && (m[2] ? x.s : x.d); return w ? daj(200, w) : daj(404, {}); }
-    if ((m = p.match(/^\/riot\/account\/v1\/accounts\/by-riot-id\/vvv\/(velio|elio)$/))) return daj(200, { puuid: `lja${m[1] === 'elio' ? 1 : 0}` + 'x'.repeat(20), gameName: 'vvv', tagLine: m[1] });
+    if ((m = p.match(/by-riot-id\/(\w+)\/(\w+)$/))) { const i = MOJE.findIndex(([n, t]) => n === m[1] && t === m[2]); return i < 0 ? daj(404, {}) : daj(200, { puuid: `lja${i}` + 'x'.repeat(20), gameName: m[1], tagLine: m[2] }); }
     if (p.includes('/summoner/')) return daj(200, { profileIconId: 29, summonerLevel: p.includes('lja1') ? 672 : 180 });
     if (p.includes('/league/')) return daj(200, p.includes('lja1') ? [{ queueType: 'RANKED_SOLO_5x5', tier: 'EMERALD', rank: 'IV', leaguePoints: 0, wins: 167, losses: 176 }] : [{ queueType: 'RANKED_SOLO_5x5', tier: 'PLATINUM', rank: 'I', leaguePoints: 13, wins: 58, losses: 54 }]);
     if (p.includes('/champion-mastery/')) return daj(200, [{ championId: 55, championLevel: 30, championPoints: 312000, lastPlayTime: 1 }]);

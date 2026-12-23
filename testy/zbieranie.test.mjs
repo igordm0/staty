@@ -50,7 +50,7 @@ test('przerwane pobieranie zapisuje postęp i daje się dokończyć', { timeout:
   do { w = await start({ baza: b2, minuty: 0.01 }); razem += w.nowe; proby++; for (const s of Object.values(w.stan)) assert.equal(s.blad, undefined, 'brak czasu to nie awaria'); } while (w.jeszcze && proby < 60);
   opcje.opoznienie = 0; while ((w = await start({ baza: b2 })).nowe) razem += w.nowe;
   assert.ok(proby > 1, 'test miał przerwać co najmniej raz');
-  assert.equal(razem, s.F.length - 1 + s.L[0].length - 1 + s.L[1].length);
+  assert.equal(razem, s.F.length - 1 + s.L.flat().length - 1);
 });
 
 test('dane strony zgadzają się z tym, co było w API', async () => {
@@ -66,7 +66,7 @@ test('dane strony zgadzają się z tym, co było w API', async () => {
   }
   const bez = f.mecze.find((m) => m.i === '1-mecz-00003'); // mecz bez statystyk nadal liczy się do winrate
   assert.equal(bez.ja, undefined); assert.equal(bez.A.length, 4);
-  for (const ki of [0, 1]) {
+  for (const ki of [0, 1, 2]) {
     const L = s.L[ki].filter((m) => m.liczy && m.id !== 'EUW1_1020'), moje = l.mecze.filter((m) => m.k === ki);
     assert.deepEqual([moje.length, moje.filter((m) => m.w).length], [L.length, L.filter((m) => m.win).length]);
     for (const x of L.slice(0, 40)) {
