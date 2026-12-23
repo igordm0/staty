@@ -12,7 +12,9 @@ export const czytajLinie = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8')
 const miesiac = (t) => new Date(t).toISOString().slice(0, 7);
 
 export class Mecze {
-  constructor(folder) {
+  // wersja: mecze zapisane starszym formatem pobierzemy jeszcze raz (stary wpis zostaje, dopóki nie ma nowego)
+  constructor(folder, wersja = 0) {
+    this.wersja = wersja;
     this.folder = path.join(folder, 'mecze');
     this.wszystkie = new Map();
     this.zmienione = new Set();
@@ -24,7 +26,7 @@ export class Mecze {
       }
     }
   }
-  ma(id) { return this.wszystkie.has(id) || this.pominiete.has(id); }
+  ma(id) { return this.pominiete.has(id) || (this.wszystkie.has(id) && (this.wszystkie.get(id).v || 1) >= this.wersja); }
   pomin(id) { this.pominiete.add(id); zapiszJson(this.plikPominiete, [...this.pominiete].sort()); }
   dodaj(m) {
     if (!Number.isFinite(m.t)) throw new Error(`mecz ${m.id} bez daty`);

@@ -78,6 +78,15 @@ test('dane strony zgadzają się z tym, co było w API', async () => {
   assert.ok(l.pominiete.remake >= 1 && l.pominiete.wlasne >= 1);
 });
 
+test('mecze w starym formacie pobierają się ponownie, bez dubli i bez utraty', async () => {
+  const f = path.join(baza, 'lol/vvv-velio-euw/mecze'), ile = () => fs.readdirSync(f).flatMap((x) => czytajLinie(path.join(f, x)));
+  const przed = ile().length;
+  for (const x of fs.readdirSync(f)) fs.writeFileSync(path.join(f, x), czytajLinie(path.join(f, x)).map(({ v, ...m }) => JSON.stringify(m)).join('\n') + '\n');
+  opcje.brak.push('EUW1_1001');
+  const w = await start(); assert.equal(w.nowe, przed - 1); assert.equal(ile().length, przed); assert.ok(ile().some((m) => m.id === 'EUW1_1001'));
+  assert.equal((await start()).nowe, 0);
+});
+
 test('ta sama osoba po zmianie nicku albo klucza to nadal jedna osoba', () => {
   const o = osoby();
   const a = o.dodaj('id1', 'Stary#1'), b = o.dodaj('id1', 'Nowy#1'), c = o.dodaj('inneId', 'nowy#1'), d = o.dodaj('id2', 'Ktoś#1');
