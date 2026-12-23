@@ -1,5 +1,5 @@
 {
-  "faceit": [{ "nick": "vvvelio" }],
+  "faceit": [{ "nick": "vvvelio", "avatar": "https://distribution.faceit-cdn.net/images/7e38fec8-afbc-4406-b5f0-2a0743e59c14.jpg" }],
   "lol": [
     { "nick": "vvv", "tag": "velio", "serwer": "EUW" },
     { "nick": "vvv", "tag": "elio", "serwer": "EUNE" }

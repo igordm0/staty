@@ -73,72 +73,97 @@ export function faceit(mecze, profil) {
   return { gracze: os.lista(), mecze: wyn };
 }
 
-// Tryby, które nie są meczem 5v5 przeciwko ludziom (boty, Rój, samouczek), oraz gry własne nie wchodzą do statystyk.
+// Tryby, które nie są meczem przeciwko ludziom (boty, Rój, samouczek), oraz gry własne nie wchodzą do statystyk.
 const BEZ = new Set([0, 31, 32, 33, 830, 840, 850, 870, 880, 890, 1810, 1820, 1830, 1840, 2000, 2010, 2020]);
-const TRYBY = { 420: 'solo', 440: 'flex', 400: 'norm', 430: 'norm', 480: 'norm', 490: 'norm', 450: 'aram', 720: 'aram', 2400: 'aram', 700: 'clash', 1700: 'arena', 1710: 'arena' };
+const TRYBY = { 420: 'solo', 440: 'flex', 710: 'piatki', 400: 'norm', 430: 'norm', 480: 'norm', 490: 'norm', 450: 'aram', 720: 'aram', 2400: 'aram', 700: 'clash' };
+const tryb = (m) => (m.tryb === 'CHERRY' ? 'arena' : TRYBY[m.q] || 'inne');
+// Pola, które nie są statystyką meczu (identyfikatory, wybory, ustawienia).
+const NIE_STATY = /^(id|nick|championId|championName|championTransform|participantId|teamId|lane|role|roleBoundItem|individualPosition|teamPosition|positionAssignedByMatchmaking|selectedRolePreferences|profileIcon|summonerLevel|summoner[12]Id|item\d|playerAugment\d|PlayerScore\d|PlayerBehavior|playerSubteamId|placement|subteamPlacement|eligibleForProgression|runa2?|runy|win|challenges|gameLength|legendaryItemUsed|timePlayed|bountyLevel)$/;
+const CELE = { champion: 'k', tower: 't', dragon: 'd', baron: 'b', riftHerald: 'h', horde: 'g', inhibitor: 'i' };
 
 export function lol(konta) {
-  const os = osoby(), wszystkie = [], pominiete = { wlasne: 0, remake: 0 };
+  const os = osoby(), wszystkie = [], pominiete = { wlasne: 0, remake: 0 }, ikony = [], pola = new Map(), wiersze = [], szczegoly = {};
   for (const [ki, k] of konta.entries()) for (const m of k.mecze) wszystkie.push([ki, m]);
   wszystkie.sort((a, b) => a[1].t - b[1].t);
   const wyn = [];
   for (const [ki, m] of wszystkie) {
     if (BEZ.has(m.q) || m.typ === 'CUSTOM_GAME' || m.typ === 'TUTORIAL_GAME') { pominiete.wlasne++; continue; }
-    const ja = m.gracze[m.ja];
+    const ja = m.gracze[m.ja], tr = tryb(m), arena = tr === 'arena';
     if (ja.gameEndedInEarlySurrender || m.czas < 210) { pominiete.remake++; continue; }
-    const arena = !!ja.playerSubteamId;
     const team = (p) => (arena ? p.playerSubteamId : p.teamId);
-    const g = (p) => [os.dodaj(p.id, p.nick), p.championName, p.teamPosition || '', p.kills || 0, p.deaths || 0, p.assists || 0,
-      p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.goldEarned || 0];
+    const cs = (p) => (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), poz = (p) => (tr === 'aram' || arena ? '' : p.teamPosition || '');
+    const g = (p) => { const i = os.dodaj(p.id, p.nick); if (p.profileIcon) ikony[i] = p.profileIcon; return [i, p.championName, poz(p), p.kills || 0, p.deaths || 0, p.assists || 0, p.totalDamageDealtToChampions || 0, cs(p), p.goldEarned || 0]; };
     const inni = m.gracze.filter((_, i) => i !== m.ja);
     const A = inni.filter((p) => team(p) === team(ja)), B = inni.filter((p) => team(p) !== team(ja));
-    const kille = A.reduce((s, p) => s + (p.kills || 0), ja.kills || 0);
-    const rywal = ja.teamPosition ? B.findIndex((p) => p.teamPosition === ja.teamPosition) : -1;
-    const c = ja.challenges || {};
-    wyn.push({
-      i: m.id, k: ki, t: m.t, c: m.czas, q: m.q, tr: TRYBY[m.q] || 'inne', p: m.patch, w: ja.win ? 1 : 0, o: rywal >= 0 ? rywal : undefined, pl: ja.placement || undefined,
+    const kille = A.reduce((s, p) => s + (p.kills || 0), ja.kills || 0), dmg = A.reduce((s, p) => s + (p.totalDamageDealtToChampions || 0), ja.totalDamageDealtToChampions || 0);
+    const rywal = poz(ja) ? B.findIndex((p) => p.teamPosition === ja.teamPosition) : -1;
+    const c = ja.challenges || {}, moja = m.druzyny.find((d) => d.id === ja.teamId), obca = m.druzyny.find((d) => d.id !== ja.teamId);
+    const cele = !arena && moja && obca ? Object.fromEntries(Object.entries(CELE).filter(([k]) => k !== 'champion').map(([k, s]) => [s, [moja.cele[k] || 0, obca.cele[k] || 0]])) : undefined;
+    const rekord = {
+      i: m.id, k: ki, t: m.t, c: m.czas, q: m.q, tr, p: m.patch, w: ja.win ? 1 : 0, o: rywal >= 0 ? rywal : undefined, pl: arena ? ja.placement : undefined,
+      s: arena ? undefined : ja.teamId === 100 ? 'n' : 'c', ce: cele, f: moja?.pierwsze && !arena ? moja.pierwsze.map((x) => CELE[x] || '').join('') : undefined, pod: ja.gameEndedInSurrender ? 1 : undefined,
       ja: {
-        ch: ja.championName, po: ja.teamPosition || '', k: ja.kills || 0, d: ja.deaths || 0, a: ja.assists || 0, lv: ja.champLevel || 0,
-        cs: (ja.totalMinionsKilled || 0) + (ja.neutralMinionsKilled || 0), g: ja.goldEarned || 0, dmg: ja.totalDamageDealtToChampions || 0, tk: ja.totalDamageTaken || 0, v: ja.visionScore || 0,
+        ch: ja.championName, po: poz(ja), k: ja.kills || 0, d: ja.deaths || 0, a: ja.assists || 0, lv: ja.champLevel || 0,
+        cs: cs(ja), g: ja.goldEarned || 0, dmg: ja.totalDamageDealtToChampions || 0, dt: dmg, tk: ja.totalDamageTaken || 0, v: ja.visionScore || 0,
         kt: kille, k2: ja.doubleKills || 0, k3: ja.tripleKills || 0, k4: ja.quadraKills || 0, k5: ja.pentaKills || 0, sk: c.soloKills || 0, fb: ja.firstBloodKill ? 1 : 0,
-        cs10: c.laneMinionsFirst10Minutes || 0, dr: ja.dragonKills || 0, br: ja.baronKills || 0, tw: ja.turretKills || 0, it: arena ? undefined : [0, 1, 2, 3, 4, 5, 6].map((n) => ja['item' + n] || 0),
+        cs10: c.laneMinionsFirst10Minutes || 0, tw: ja.turretTakedowns || 0, zy: ja.totalTimeSpentDead || 0,
+        it: [0, 1, 2, 3, 4, 5, 6].map((n) => ja['item' + n] || 0), cz: [ja.summoner1Id || 0, ja.summoner2Id || 0], ru: ja.runa || ja.runy?.[0] || 0, ru2: ja.runa2 || 0,
       },
       A: A.map(g), B: B.map(g),
-    });
+    };
+    wyn.push(rekord);
+    // Pełny zapis: każde liczbowe pole z meczu, osobny plik wczytywany dopiero w zakładce ze wszystkimi statystykami.
+    const w = [];
+    for (const [zr, pre] of [[ja, ''], [c, 'c.']]) for (const [k, v] of Object.entries(zr)) {
+      const l = v === true ? 1 : v; if (NIE_STATY.test(k) || typeof l !== 'number') continue;
+      if (!pola.has(pre + k)) pola.set(pre + k, pola.size); w[pola.get(pre + k)] = Math.round(l * 1000) / 1000;
+    }
+    wiersze.push(w);
+    szczegoly[m.id] = [A, B].map((x) => x.map((p) => [[0, 1, 2, 3, 4, 5, 6].map((n) => p['item' + n] || 0), [p.summoner1Id || 0, p.summoner2Id || 0], p.runa || 0, p.champLevel || 0, p.visionScore || 0, p.totalDamageTaken || 0, p.playerSubteamId || 0]));
   }
   for (const m of wyn) for (const k of ['A', 'B']) for (const p of m[k]) p[0] = os.korzen(p[0]);
-  return { gracze: os.lista(), mecze: wyn, pominiete };
+  const ik = []; ikony.forEach((v, i) => { ik[os.korzen(i)] = v; });
+  return { gracze: os.lista(), ikony: ik, mecze: wyn, pominiete, pelne: { pola: [...pola.keys()], wiersze }, szczegoly };
 }
 
-export async function buduj({ konta, baza, wyjscie, championi = {}, wersja = '' }) {
+export async function buduj({ konta, baza, wyjscie, dd = {} }) {
   fs.mkdirSync(wyjscie, { recursive: true });
   const stan = czytajJson(path.join(baza, 'stan.json'), {});
   const zapisz = (n, o) => fs.writeFileSync(path.join(wyjscie, n), JSON.stringify(o));
   const kf = konta.faceit[0], ff = path.join(baza, 'faceit', kf.nick), pf = czytajJson(path.join(ff, 'profil.json'));
   const df = pf ? faceit(new Mecze(ff).lista(), pf) : { gracze: [], mecze: [] };
-  zapisz('faceit.json', { profil: pf || { nick: kf.nick, gry: {} }, stan: stan[`faceit/${kf.nick}`] || {}, elo: czytajLinie(path.join(ff, 'elo.jsonl')).map((e) => [e.t, e.elo, e.lvl, e.gra]), ...df });
+  zapisz('faceit.json', { profil: { gry: {}, ...pf, nick: pf?.nick || kf.nick, avatar: pf?.avatar || kf.avatar || '' }, stan: stan[`faceit/${kf.nick}`] || {}, elo: czytajLinie(path.join(ff, 'elo.jsonl')).map((e) => [e.t, e.elo, e.lvl, e.gra]), ...df });
   const kl = konta.lol.map((k) => {
     const folder = path.join(baza, 'lol', folderLol(k));
     const p = czytajJson(path.join(folder, 'profil.json')) || { nick: k.nick, tag: k.tag, serwer: k.serwer, rangi: [], mistrzostwo: [] };
     return { profil: p, stan: stan[`lol/${folderLol(k)}`] || {}, rangi: czytajLinie(path.join(folder, 'rangi.jsonl')), mecze: new Mecze(folder).lista() };
   });
-  const dl = lol(kl);
-  zapisz('lol.json', { konta: kl.map(({ mecze, ...r }) => r), championi, wersja, ...dl });
+  const { pelne, szczegoly, ...dl } = lol(kl);
+  zapisz('lol.json', { konta: kl.map(({ mecze, ...r }) => r), dd, wersja: dd.w || '', championi: Object.fromEntries(Object.entries(dd.ch || {}).map(([k, v]) => [k, { n: v[0], k: v[1] }])), ...dl });
+  zapisz('lol-pelne.json', pelne); zapisz('lol-szczegoly.json', szczegoly);
   zapisz('info.json', { zbudowano: Date.now() });
   return { faceit: df.mecze.length, lol: dl.mecze.length };
 }
 
+// Nazwy championów, przedmiotów, czarów i run z oficjalnego Data Dragon. Bez sieci używamy ostatniej zapisanej wersji.
+async function slowniki(plik) {
+  const mam = czytajJson(plik, {});
+  try {
+    const DD = 'https://ddragon.leagueoflegends.com', pob = async (u) => { const o = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!o.ok) throw new Error(`${o.status} ${u}`); return o.json(); };
+    const w = (await pob(`${DD}/api/versions.json`))[0]; if (w === mam.w) return mam;
+    const [ch, it, cz, ru] = await Promise.all(['champion', 'item', 'summoner', 'runesReforged'].map((n) => pob(`${DD}/cdn/${w}/data/pl_PL/${n}.json`)));
+    const nowe = {
+      w,
+      ch: Object.fromEntries(Object.values(ch.data).map((c) => [c.id, [c.name, Number(c.key), c.title]])),
+      it: Object.fromEntries(Object.entries(it.data).map(([id, i]) => [id, [i.name.replace(/<[^>]*>/g, ''), i.gold.total, i.into?.length ? 0 : 1, i.tags.includes('Boots') ? 1 : 0]])),
+      cz: Object.fromEntries(Object.values(cz.data).map((c) => [c.key, [c.id, c.name]])),
+      ru: Object.fromEntries(ru.flatMap((d) => [[d.id, [d.icon, d.name]], ...d.slots.flatMap((s) => s.runes.map((r) => [r.id, [r.icon, r.name]]))])),
+    };
+    fs.mkdirSync(path.dirname(plik), { recursive: true }); fs.writeFileSync(plik, JSON.stringify(nowe)); return nowe;
+  } catch (e) { console.log('Data Dragon niedostępny:', e.message); return mam; }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const plik = path.join(TU, 'baza', 'championi.json');
-  let ch = czytajJson(plik, { wersja: '', lista: {} });
-  try { // nazwy i klucze championów z oficjalnego Data Dragon; bez sieci używamy ostatniej zapisanej wersji
-    const DD = 'https://ddragon.leagueoflegends.com', pob = async (u) => (await fetch(u, { signal: AbortSignal.timeout(20000) })).json();
-    const wersja = (await pob(`${DD}/api/versions.json`))[0];
-    if (wersja !== ch.wersja) {
-      const d = await pob(`${DD}/cdn/${wersja}/data/pl_PL/champion.json`);
-      ch = { wersja, lista: Object.fromEntries(Object.values(d.data).map((c) => [c.id, { n: c.name, k: Number(c.key) }])) };
-      fs.mkdirSync(path.dirname(plik), { recursive: true }); fs.writeFileSync(plik, JSON.stringify(ch));
-    }
-  } catch (e) { console.log('Data Dragon niedostępny:', e.message); }
-  console.log('Zbudowane:', await buduj({ konta: czytajJson(path.join(TU, 'konta.json')), baza: process.env.BAZA || path.join(TU, 'baza'), wyjscie: path.join(TU, 'strona', 'dane'), championi: ch.lista, wersja: ch.wersja }));
+  const baza = process.env.BAZA || path.join(TU, 'baza');
+  console.log('Zbudowane:', await buduj({ konta: czytajJson(path.join(TU, 'konta.json')), baza, wyjscie: path.join(TU, 'strona', 'dane'), dd: await slowniki(path.join(baza, 'ddragon.json')) }));
 }
