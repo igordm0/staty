@@ -21,7 +21,7 @@ export const wl = (b) => `${l(b.w)}–${l(b.l)}`;
 export const krotkiNick = (n) => String(n || '?').split('#')[0];
 
 export const POZ = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
-export const TRYB = { solo: 'Solo/Duo', flex: 'Flex', piatki: 'Ranked 5s', norm: 'Normalne', aram: 'ARAM', arena: 'Arena', clash: 'Clash', inne: 'Inne' };
+export const TRYB = { solo: 'Solo/Duo', flex: 'Flex', piatki: 'Ranked 5s', norm: 'Normalne', aram: 'ARAM', arena: 'Arena', clash: 'Clash', urf: 'URF', inne: 'Inne' };
 export const KOLEJKA = { RANKED_SOLO_5x5: 'Solo/Duo', RANKED_FLEX_SR: 'Flex' };
 
 /* ---------- oficjalne grafiki Riota (Data Dragon) ---------- */

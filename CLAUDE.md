@@ -4,12 +4,14 @@ Statystyki Igora z FACEIT (vvvelio) i LoL (vvv#velio EUW, vvv#elio EUNE). Bez fr
 
 - `zbieraj/zbierz.mjs` pobiera mecze do `baza/` (limity i błędy: `klient.mjs`, pliki: `baza.mjs`, API: `faceit.mjs`, `riot.mjs`).
 - `zbieraj/buduj.mjs` robi z bazy `strona/dane/*.json` (nie commitujemy). Zmiana statystyk = zmiana tutaj i w `strona/licz.js`, bez ponownego pobierania.
-- `strona/licz.js` czyste obliczenia, `strona/app.js` widoki. Filtry i sortowanie siedzą w adresie (#/cs/gracze?okres=30).
+- `strona/`: `licz.js` czyste obliczenia, `lobby.js` ekran startowy i filtry, `widoki.js` wszystkie widoki, `ui.js` klocki, `pola.js` polskie nazwy ponad 200 pól z meczu, `app.js` router i zdarzenia. Filtry i sortowanie siedzą w adresie (#/lol0/gracze?okres=30&ekipa=Nick%23TAG).
+- Wygląd: lobby jak oczekiwanie na mecz, strona robiona pod komputer (Full HD), dwa motywy w `styl.css`: `data-m=lol` (granat, złoto, Cinzel, arty z Data Dragon) i `data-m=cs` (czerń, pomarańcz). Igor nie chce jasnego, „tabelkowego” wyglądu.
 - `.github/workflows/staty.yml` co 2 h: testy, pobranie, commit bazy, Pages. Pages publikuje z Actions, nie z brancha.
 
-Komendy: `npm test`; podgląd z wymyślonymi danymi: `node testy/podglad.mjs`, potem dowolny serwer na `strona/`.
+Komendy: `npm test`; test w przeglądarce: `node testy/podglad.mjs && python3 testy/widoki.py`; podgląd z wymyślonymi danymi: `node testy/podglad.mjs`, potem dowolny serwer na `strona/`.
 
 Pułapki:
+- Zmiana tego, co zapisujemy z LoL-a: podbij `WERSJA` w `riot.mjs`, wtedy stare mecze pobiorą się jeszcze raz.
 - PUUID Riota jest inny dla każdego klucza, więc osoby łączymy po ID albo nicku (`osoby()` w buduj.mjs).
 - W bazie LoL zera i `false` są pominięte: brak pola = 0. Mój uczestnik zapisany jest w całości, pozostali w skrócie.
 - FACEIT `/history` bez `from` oddaje tylko ostatni miesiąc, a offset kończy się na 1000.

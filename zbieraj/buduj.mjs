@@ -78,7 +78,7 @@ export function faceit(mecze, profil) {
 
 // Tryby, które nie są meczem przeciwko ludziom (boty, Rój, samouczek), oraz gry własne nie wchodzą do statystyk.
 const BEZ = new Set([0, 31, 32, 33, 830, 840, 850, 870, 880, 890, 1810, 1820, 1830, 1840, 2000, 2010, 2020]);
-const TRYBY = { 420: 'solo', 440: 'flex', 710: 'piatki', 400: 'norm', 430: 'norm', 480: 'norm', 490: 'norm', 450: 'aram', 720: 'aram', 2400: 'aram', 700: 'clash' };
+const TRYBY = { 420: 'solo', 440: 'flex', 710: 'piatki', 400: 'norm', 430: 'norm', 480: 'norm', 490: 'norm', 450: 'aram', 720: 'aram', 2400: 'aram', 700: 'clash', 900: 'urf', 1010: 'urf', 1900: 'urf' };
 const tryb = (m) => (m.tryb === 'CHERRY' ? 'arena' : TRYBY[m.q] || 'inne');
 // Pola, które nie są statystyką meczu (identyfikatory, wybory, ustawienia).
 const NIE_STATY = /^(id|nick|championId|championName|championTransform|participantId|teamId|lane|role|roleBoundItem|individualPosition|teamPosition|positionAssignedByMatchmaking|selectedRolePreferences|profileIcon|summonerLevel|summoner[12]Id|item\d|playerAugment\d|PlayerScore\d|PlayerBehavior|playerSubteamId|placement|subteamPlacement|eligibleForProgression|runa2?|runy|win|challenges|gameLength|legendaryItemUsed|timePlayed|bountyLevel)$/;
