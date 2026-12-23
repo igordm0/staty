@@ -204,7 +204,7 @@ function ogolnie(A, ms, K) {
     ms.length > 20 ? kafel('Forma, ostatnie 20', pc(bo.wr), rozn ? `O ${Math.abs(rozn)} ${odm(Math.abs(rozn), 'punkt', 'punkty', 'punktów')} ${rozn > 0 ? 'lepiej' : 'gorzej'} niż zwykle` : 'Tak samo jak zwykle', kolor(bo.wr), pasek(bo)) : '',
     cs ? kafel('Rozegrane', l(b.n), `${l(suma(ms, (m) => m.ro))} rund`) : kafel('Czas w grze', godz(sek_), `${mecze(b.n)}, średnio ${czas(sek_ / b.n)}`),
   ].join('');
-  const rywale = cs ? [] : zBilansem(grupuj(ms.filter((m) => m.o !== undefined), (m) => m.B[m.o][1])).filter((y) => y.n >= 4).map((y) => ({ ...y, naz: champ(y.naz), ik: iChamp(y.naz, 34) })), por10 = (z) => [...rywale].sort((x, y) => z * (ocena(x) - ocena(y))).slice(0, 10);
+  const rywale = cs ? [] : zBilansem(grupuj(ms.filter((m) => m.o !== undefined), (m) => m.B[m.o][1])).filter((y) => y.n >= 4).map((y) => ({ ...y, naz: champ(y.naz), ik: iChamp(y.naz, 34) })), por10 = (z) => rywale.filter((y) => (0.5 - y.wr) * z > 0).sort((x, y) => z * (ocena(x) - ocena(y))).slice(0, 10);
   return `<header class="tyt"><h1>${e(K.nazwa)}</h1><p>${mecze(b.n)} od ${fKrotko(ms[0].t)} do ${fKrotko(ms.at(-1).t)}, ${e(opisF)}</p></header>
     <div class="bilans">${bil}</div>${pasmo(ms, 'g')}${A.k === 'lol' ? kontaObok(A, ms) : ''}
     ${najNaj(A, ms, W)}
