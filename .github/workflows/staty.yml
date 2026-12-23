@@ -66,9 +66,15 @@ jobs:
           path: strona
       - uses: actions/deploy-pages@v5
         id: strona
+        continue-on-error: true
+      - name: Druga próba publikacji # GitHub Pages miewa chwilowe awarie
+        if: steps.strona.outcome == 'failure'
+        run: sleep 45
+      - uses: actions/deploy-pages@v5
+        if: steps.strona.outcome == 'failure'
 
       - name: Pobierz dalszą część historii
-        if: steps.zbierz.outputs.jeszcze == 'true'
+        if: always() && steps.zbierz.outputs.jeszcze == 'true'
         run: gh workflow run staty.yml
         env:
           GH_TOKEN: ${{ github.token }}
