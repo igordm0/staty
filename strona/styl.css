@@ -183,12 +183,12 @@ main{padding:30px 40px 70px;max-width:1720px;margin:0 auto;min-height:calc(100vh
 .wiecej{display:block;margin:14px auto 0;background:none;border:1px solid var(--ram);border-radius:calc(var(--r)*.7);padding:9px 22px;font-weight:600}.wiecej:hover{border-color:var(--ak);color:var(--ak2)}
 
 /* ---------- tabele ---------- */
-.przew{overflow-x:auto;scrollbar-width:thin}
+.przew{overflow:auto hidden;scrollbar-width:thin}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th{font-weight:500;font-size:13.5px;color:var(--ci);text-align:right;padding:5px 9px 7px;border-bottom:1px solid var(--lin);white-space:nowrap}
 th button{border:0;background:none;padding:4px 0;margin:-4px 0;color:inherit}th button:hover,th[aria-sort] button{color:var(--tx)}th[aria-sort] button{font-weight:700}th[aria-sort=descending] button::after{content:" ↓"}th[aria-sort=ascending] button::after{content:" ↑"}
 td{padding:6px 9px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--lin) 62%,transparent);white-space:nowrap}
-tr:last-child>td{border-bottom:0}th:first-child,td:first-child{text-align:left;padding-left:2px}th:last-child,td:last-child{padding-right:2px}
+tr:last-child>td{border-bottom:0}tr:last-child>td.pas::after{bottom:0!important}th:first-child,td:first-child{text-align:left;padding-left:2px}th:last-child,td:last-child{padding-right:2px}
 td:first-child{white-space:normal;overflow-wrap:anywhere}
 tbody tr:hover>td{background:rgb(255 255 255/.045)}tr[data-href]{cursor:pointer}
 .nz{vertical-align:middle;display:inline-flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}a.nz:hover span,a.nz:not(:has(span)):hover{text-decoration:underline;text-underline-offset:3px}.nz small{font-weight:400;color:var(--ci);margin-left:6px;font-size:13px}
