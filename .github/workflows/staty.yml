@@ -39,7 +39,7 @@ jobs:
         env:
           FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
-          MINUTY: 12
+          MINUTY: ${{ github.event_name == 'push' && '1' || '12' }} # zmiana strony ma się pokazać od razu
 
       - name: Zbuduj dane strony
         run: node zbieraj/buduj.mjs
