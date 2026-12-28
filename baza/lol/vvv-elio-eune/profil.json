@@ -8,20 +8,20 @@
  "v": 2,
  "rangi": [
   {
-   "kolejka": "RANKED_FLEX_SR",
-   "tier": "PLATINUM",
-   "div": "III",
-   "lp": 64,
-   "w": 14,
-   "l": 7
-  },
-  {
    "kolejka": "RANKED_SOLO_5x5",
    "tier": "PLATINUM",
    "div": "I",
    "lp": 24,
    "w": 167,
    "l": 178
+  },
+  {
+   "kolejka": "RANKED_FLEX_SR",
+   "tier": "PLATINUM",
+   "div": "III",
+   "lp": 64,
+   "w": 14,
+   "l": 7
   }
  ],
  "mistrzostwo": [
