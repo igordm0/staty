@@ -64,6 +64,9 @@ test('dane strony zgadzają się z tym, co było w API', async () => {
     const moje = f.mecze.filter((m) => m.A.some((p) => p[0] === nr));
     assert.deepEqual([moje.length, moje.filter((m) => m.w).length], [zNim.length, zNim.filter((m) => m.win).length]);
   }
+  assert.deepEqual([f.mapy.de_mirage.d, f.mapy.de_mirage.m], ['https://assets.faceit-cdn.net/de_mirage_lg.jpg', 'https://assets.faceit-cdn.net/de_mirage_sm.jpg']); assert.equal(f.mapy.de_inferno.d, undefined);
+  const zn = (n) => f.znajomi[f.gracze.indexOf(F.find((m) => m.my.some((p) => p.id === `f-staly-${n}`)).my.find((p) => p.id === `f-staly-${n}`).nick)];
+  assert.deepEqual([zn(0), zn(1)], [['https://distribution.faceit-cdn.net/images/f-staly-0.jpg', 8, 1600], ['', 8, 1600]], 'avatar tylko z serwera FACEIT');
   const bez = f.mecze.find((m) => m.i === '1-mecz-00003'); // mecz bez statystyk nadal liczy się do winrate
   assert.equal(bez.ja, undefined); assert.equal(bez.A.length, 4);
   for (const ki of [0, 1, 2]) {

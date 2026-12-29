@@ -40,7 +40,34 @@ export async function zbierzFaceit({ konto, folder, pobierz, teraz = Date.now(),
       if (bledy) pelna = false;
     }
   } catch (e) { if (!(e instanceof KoniecCzasu)) throw e; pelna = false; } finally { baza.zapisz(); }
+  try { await ozdoby({ pobierz, folder, mecze: baza.lista(), ja: profil.id, teraz, log }); } catch (e) { log(`FACEIT, grafiki i avatary: ${e.message}`); } // bez nich strona też działa
   return { nowe, razem: baza.wszystkie.size, pelna };
+}
+
+const obrazek = (u) => (/^https:\/\/(assets|distribution)\.faceit-cdn\.net\//.test(u || '') ? u : undefined);
+const STALY = 5, DOBA = 864e5;
+// Grafiki map (z głosowania w pokoju meczu) oraz avatar, poziom i elo osób, z którymi często gram.
+export async function ozdoby({ pobierz, folder, mecze, ja, teraz, log = () => {} }) {
+  const plikM = path.join(folder, 'mapy.json'), mapy = czytajJson(plikM, {}), ostatni = new Map(), ile = new Map();
+  for (const m of mecze) {
+    const nazwa = m.rundy?.[0]?.round_stats?.Map || m.mapaWybrana; if (nazwa) ostatni.set(nazwa, m.id);
+    for (const f of Object.values(m.druzyny || {})) if (f.sklad?.some((p) => p.id === ja)) for (const p of f.sklad) if (p.id !== ja) ile.set(p.id, (ile.get(p.id) || 0) + 1);
+  }
+  for (const [nazwa, id] of [...ostatni].reverse()) {
+    if (mapy[nazwa]) continue;
+    const d = await pobierz(`${API}/matches/${id}`);
+    for (const x of d?.voting?.map?.entities || []) { const k = x.class_name || x.game_map_id || x.guid, duzy = obrazek(x.image_lg), maly = obrazek(x.image_sm); if (k && (duzy || maly) && !mapy[k]) mapy[k] = { n: x.name, d: duzy || maly, m: maly || duzy }; }
+    if (!mapy[nazwa]) mapy[nazwa] = {}; // API nie ma grafiki, nie pytamy co 2 godziny od nowa
+  }
+  if (ostatni.size) zapiszJson(plikM, mapy);
+  const plikZ = path.join(folder, 'znajomi.json'), zn = czytajJson(plikZ, {});
+  for (const [id, n] of ile) {
+    if (n < STALY || teraz - (zn[id]?.t || 0) < DOBA) continue;
+    const g = await pobierz(`${API}/players/${id}`), c = g?.games?.cs2 || {};
+    zn[id] = g ? { nick: g.nickname, avatar: obrazek(g.avatar), elo: c.faceit_elo, lvl: c.skill_level, t: teraz } : { ...zn[id], t: teraz };
+  }
+  if (Object.keys(zn).length) zapiszJson(plikZ, zn);
+  log(`FACEIT: grafiki ${Object.values(mapy).filter((x) => x.d).length} map, avatary ${Object.values(zn).filter((x) => x.avatar).length} znajomych`);
 }
 
 export async function historia(pobierz, id, gra, doKiedy) {
