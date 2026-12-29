@@ -38,7 +38,7 @@ export function faceit(mecze, profil, znajomi = {}) {
     if (!moja) continue;
     const obca = moja === 'faction1' ? 'faction2' : 'faction1';
     const lvl = Object.fromEntries([...m.druzyny[moja].sklad, ...m.druzyny[obca].sklad].map((p) => [p.id, p.lvl]));
-    const wsp = { u: m.url || undefined, t: m.t, g: m.gra, n: m.nazwa, r: [m.druzyny[moja].rating || 0, m.druzyny[obca].rating || 0] };
+    const wsp = { u: m.url || undefined, t: m.t, c: m.start && m.t > m.start ? Math.round((m.t - m.start) / 1000) : undefined, g: m.gra, n: m.nazwa, r: [m.druzyny[moja].rating || 0, m.druzyny[obca].rating || 0] };
     const rundy = m.rundy?.length ? m.rundy : [null];
     rundy.forEach((r, i) => {
       const id = rundy.length > 1 ? `${m.id}~${i + 1}` : m.id;

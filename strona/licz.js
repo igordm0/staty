@@ -29,6 +29,14 @@ export function kroczaca(ms, okno = 20) {
   return out;
 }
 
+// Dni grania: rekordowy, najlepszy, najgorszy i najdłuższa przerwa. klucz(t) daje datę RRRR-MM-DD, mecze od najstarszego.
+export function dni(ms, klucz) {
+  const g = [...grupuj(ms, (m) => klucz(m.t))].map(([d, x]) => ({ d, ms: x, ...bilans(x) })); if (!g.length) return null;
+  const naj = (f) => g.reduce((a, b) => (f(b) > f(a) ? b : a)); let przerwa = null;
+  g.forEach((x, i) => { if (!i) return; const n = Math.round((Date.parse(x.d) - Date.parse(g[i - 1].d)) / 864e5) - 1; if (n > 0 && (!przerwa || n > przerwa.n)) przerwa = { n, od: g[i - 1].d, doo: x.d }; });
+  return { ile: g.length, najwiecej: naj((x) => x.n), najlepszy: naj((x) => x.w - x.l), najgorszy: naj((x) => x.l - x.w), przerwa };
+}
+
 // strona: 'A' = moja drużyna, 'B' = przeciwnicy. Winrate zawsze liczony z mojej perspektywy.
 export function gracze(ms, strona) {
   const g = new Map();

@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 KAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'strona'); URL = 'http://localhost:8198/'
 PX = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
 S = ['ogolnie', 'mecze', 'gracze', 'gracze?str=B', 'gracze?q=kasz', 'kiedy', 'wszystko', 'wszystko?q=ping', 'rekordy', 'ogolnie?okres=7', 'gracz/nie-ma', 'mecz/zly', 'nieznany']
-W = ['', 'cs', 'lol0', 'lol1', 'lol2', 'lol', 'lol2/ogolnie', 'lol2/ogolnie?tryb=flex&okres=30', 'lol1?tryb=aram&rola=TOP', 'cs/mapy', 'cs/mapa/de_nuke', 'cs/gracz/Kasztan', 'cs/ogolnie?ekipa=Kasztan,mgielka', 'cs?ekipa=Kasztan', 'cs/mecz/1-mecz-00100', 'cs/mecz/1-mecz-00003', 'lol1/championi', 'lol1/champion/Kaisa', 'lol1/champion/Nikt', 'lol1/kontry', 'lol1/kontry?min=1', 'lol1/buildy', 'lol1/mistrzostwo', 'lol/mistrzostwo', 'lol1/gracz/Kasztan%23EUNE', 'lol1/mecz/EUN1_1300', 'lol1/ogolnie?tryb=aram', 'lol/ogolnie?ekipa=Kasztan%23EUNE'] + [f'{k}/{s}' for k in ('cs', 'lol1', 'lol') for s in S]
+W = ['', 'cs', 'lol0', 'lol1', 'lol2', 'lol', 'lol2/ogolnie', 'lol2/ogolnie?tryb=flex&okres=30', 'lol1?tryb=aram&rola=TOP', 'cs/mapy', 'cs/mapa/de_nuke', 'cs/gracz/Kasztan', 'cs/ogolnie?ekipa=Kasztan,mgielka', 'cs?ekipa=Kasztan', 'cs/mecz/1-mecz-00100', 'cs/mecz/1-mecz-00003', 'lol1/championi', 'lol1/champion/Kaisa', 'lol1/champion/Nikt', 'lol1/kontry', 'lol1/kontry?min=1', 'lol1/buildy', 'lol1/mistrzostwo', 'lol/mistrzostwo', 'lol1/gracz/Kasztan%23EUNE', 'lol1/mecz/EUN1_1300', 'lol1/ogolnie?tryb=aram', 'lol/ogolnie?ekipa=Kasztan%23EUNE', 'rok', 'rok/2025', 'rok/1999'] + [f'{k}/{s}' for k in ('cs', 'lol1', 'lol') for s in S]
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8198', '-d', KAT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(.6)
 zle = []
 def strona(b, szer, **k):
@@ -19,7 +19,7 @@ try:
             g = strona(b, szer); bl = []
             g.on('pageerror', lambda x: bl.append(str(x))); g.on('console', lambda m: bl.append(m.text) if m.type == 'error' else None)
             for w in W:
-                bl.clear(); g.goto('about:blank'); g.goto(f'{URL}#/{w}'); g.wait_for_selector('.slot[aria-current]'); g.wait_for_load_state('networkidle')
+                bl.clear(); g.goto('about:blank'); g.goto(f'{URL}#/{w}'); g.wait_for_selector('.slot[aria-current]', state='attached'); g.wait_for_load_state('networkidle')
                 t = g.inner_text('body'); x = [s for s in ('NaN', 'undefined', 'Infinity', 'Nie udało się', '[object') if s in t]
                 if bl or x: zle.append((szer, w, bl[:2], x))
                 if g.evaluate('document.documentElement.scrollWidth>innerWidth'): zle.append((szer, w, 'przewija w bok'))
@@ -46,6 +46,12 @@ try:
         g.fill('[data-q]', 'tost'); g.wait_for_timeout(300); assert g.evaluate("document.activeElement.matches('[data-q]')"); g.click('a.nz:has-text("tosterek")'); czekaj("document.querySelector('h1')?.textContent==='tosterek'"); g.click('.rzad >> nth=0'); czekaj("location.hash.includes('/mecz/')")
         g.goto(URL + '#/lol1/ogolnie'); g.wait_for_selector('.pasmo rect'); g.wait_for_timeout(300); r = g.locator('#tresc .pasmo').bounding_box(); g.mouse.move(r['x'] + 400, r['y'] + 20); assert g.is_visible('#dymek'); g.mouse.click(r['x'] + 400, r['y'] + 20); czekaj("location.hash.includes('/mecz/')"); g.wait_for_selector('.tytsek')
         g.goto(URL); g.wait_for_selector('.slot[aria-current]'); assert g.locator('.slot[aria-current]').count() == 1
+        g.keyboard.press('Control+k'); g.wait_for_selector('#szukaj[open]'); g.keyboard.type('nuke'); g.keyboard.press('Enter'); czekaj("location.hash==='#/cs/mapa/de_nuke'"); assert not g.is_visible('#szukaj'); czekaj(niz)
+        g.click('#gora [data-szukaj]'); g.evaluate("() => { const d = new DataTransfer(); d.setData('text', 'Kasztan #EUNE dołącza do pokoju\\nNiktTaki #XX dołącza do pokoju\\ntosterek #EUNE joined the lobby'); document.querySelector('#szukaj input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }")
+        t = g.inner_text('.szl'); assert 'Znam 2 z 3' in t and 'NiktTaki#XX' in t, t; g.keyboard.press('Escape'); czekaj("!document.querySelector('#szukaj').open")
+        g.click('.wroc'); czekaj('scrollY===0'); g.click('.rokl'); g.wait_for_selector('.rk-tyt'); h = g.evaluate('location.hash'); g.keyboard.press('ArrowRight'); assert g.evaluate('location.hash') == h
+        with g.expect_download() as d: g.click('[data-obraz=pobierz]')
+        assert d.value.suggested_filename.startswith('moj-20') and os.path.getsize(d.value.path()) > 50000; g.click('.rk-bar .wroc'); g.wait_for_selector('.slot[aria-current]')
         b.close()
 finally: srv.kill()
-print('\n'.join(map(str, zle)) or f'OK: {len(W)} widoków w 3 szerokościach, lobby, skład, sortowanie, szukanie, klikanie'); sys.exit(bool(zle))
+print('\n'.join(map(str, zle)) or f'OK: {len(W)} widoków w 3 szerokościach, lobby, skład, sortowanie, szukajka, obrazek roku'); sys.exit(bool(zle))

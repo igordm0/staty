@@ -18,6 +18,7 @@ export const czas = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).p
 export const duza = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const mapa = (m) => duza(String(m || 'nieznana').replace(/^(de|cs|ar)_/, '').replace(/^dust2$/, 'Dust 2').replace(/_/g, ' '));
 export const wl = (b) => `${l(b.w)}–${l(b.l)}`;
+export const barwa = (wr, m = 0) => { const x = wr == null ? 50 : +(wr * 100).toFixed(m); return x > 50 ? 'w' : x < 50 ? 'l' : ''; }; // liczy się to, co widać: „50%” jest zawsze neutralne
 export const krotkiNick = (n) => String(n || '?').split('#')[0];
 
 export const POZ = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
@@ -30,10 +31,12 @@ const plik = (ch) => encodeURIComponent(ch === 'FiddleSticks' ? 'Fiddlesticks' :
 export const champ = (ch) => D.lol.dd.ch?.[ch]?.[0] || String(ch).replace(/([a-z])([A-Z])/g, '$1 $2');
 export const url = {
   champ: (ch) => `${DDR}/${v()}/img/champion/${plik(ch)}.png`, splash: (ch) => `${DDR}/img/champion/splash/${plik(ch)}_0.jpg`, karta: (ch) => `${DDR}/img/champion/loading/${plik(ch)}_0.jpg`,
+  mapa: (m, maly) => D.cs?.mapy?.[m]?.[maly ? 'm' : 'd'] || '', // zdjęcia map z pokoju meczu na FACEIT
   item: (i) => `${DDR}/${v()}/img/item/${+i}.png`, ikona: (i) => `${DDR}/${v()}/img/profileicon/${+i}.png`,
 };
 export const img = (src, kl = '', r = 32, tyt = '') => `<img class="${kl}" src="${e(src)}" width="${r}" height="${r}" loading="lazy" alt=""${tyt ? ` title="${e(tyt)}"` : ''}>`;
 export const iChamp = (ch, r = 32, kl = 'ich') => img(url.champ(ch), kl, r, champ(ch));
+export const iMapa = (m, kl = 'tl') => (url.mapa(m) ? `<img class="${kl}" src="${e(url.mapa(m))}" alt="" loading="lazy">` : '');
 export const iItem = (i, r = 28) => (i ? img(url.item(i), 'iit', r, D.lol.dd.it?.[i]?.[0] || '') : `<i class="iit pusty" style="width:${r}px;height:${r}px"></i>`);
 export const iCzar = (i, r = 20) => { const c = D.lol.dd.cz?.[i]; return c ? img(`${DDR}/${v()}/img/spell/${e(c[0])}.png`, 'icz', r, c[1]) : `<i class="icz pusty" style="width:${r}px;height:${r}px"></i>`; };
 export const iRuna = (i, r = 22) => { const c = D.lol.dd.ru?.[i]; return c ? img(`${DDR}/img/${c[0]}`, 'iru', r, c[1]) : `<i class="iru pusty" style="width:${r}px;height:${r}px"></i>`; };
@@ -43,6 +46,7 @@ export const iRola = (p, r = 20) => `<svg class="irola" width="${r}" height="${r
 
 const TIER = { IRON: '#8a7f7a', BRONZE: '#b87a4b', SILVER: '#a9bac4', GOLD: '#e0ad4a', PLATINUM: '#3fc1b0', EMERALD: '#34c776', DIAMOND: '#7b93ff', MASTER: '#b86bff', GRANDMASTER: '#ff5b5b', CHALLENGER: '#7fdcff' };
 const LVL = ['#d8d8d8', '#d8d8d8', '#4fd05a', '#4fd05a', '#ffc72c', '#ffc72c', '#ffc72c', '#ffc72c', '#ff7a2f', '#ff7a2f', '#ff3d3d'];
+export const odznaka = (lvl, r = 28) => (lvl > 0 && LVL[lvl] ? `<span class="odz" style="--k:${LVL[lvl]};width:${r}px;height:${r}px;font-size:${Math.round(r * 0.46)}px" title="Poziom ${lvl}">${lvl}</span>` : '–');
 export const kolorTier = (t) => TIER[t] || '#9aa';
 const RZYM = { IV: '4', III: '3', II: '2', I: '1' };
 
@@ -71,11 +75,11 @@ export const KONTA = () => { const k = [...D.lol.konta.map((_, i) => 'lol' + i),
 export const nazwaKonta = (i) => { const p = D.lol.konta[i].profil; return `${p.nick}#${p.tag}`; };
 export const graKonta = (id) => (id === 'cs' ? 'cs' : 'lol');
 export const nick = (gra, id) => D[gra].gracze[id] || '?';
-export const ikonaGracza = (gra, id, r = 34) => { const i = gra === 'lol' && D.lol.ikony?.[id]; return i ? img(url.ikona(i), 'ig', r) : `<span class="ig lit" style="width:${r}px;height:${r}px;font-size:${Math.round(r * 0.42)}px">${e(krotkiNick(nick(gra, id)).charAt(0).toUpperCase())}</span>`; };
+export const ikonaGracza = (gra, id, r = 34) => { const i = gra === 'lol' ? D.lol.ikony?.[id] : D.cs.znajomi?.[id]?.[0]; return i ? img(gra === 'lol' ? url.ikona(i) : i, 'ig', r) : `<span class="ig lit" style="width:${r}px;height:${r}px;font-size:${Math.round(r * 0.42)}px">${e(krotkiNick(nick(gra, id)).charAt(0).toUpperCase())}</span>`; };
 
 /* ---------- paski i kreski ---------- */
 export const MALO = 5;
-export const pasek = (b) => (b.wr == null ? '' : `<div class="tor"><i class="${b.wr > 0.5 ? 'w' : b.wr < 0.5 ? 'l' : 'r'}${b.n < MALO ? ' malo' : ''}" style="width:${(b.wr * 100).toFixed(1)}%"></i></div>`);
+export const pasek = (b) => (b.wr == null ? '' : `<div class="tor"><i class="${barwa(b.wr) || 'r'}${b.n < MALO ? ' malo' : ''}" style="width:${(b.wr * 100).toFixed(1)}%"></i></div>`);
 export const mini = (ms, ile = 12) => { const c = ms.slice(-ile); return `<svg class="mini" width="${c.length * 6}" height="22" role="img" aria-label="Ostatnie ${c.length}: ${c.map((m) => (m.w ? 'W' : 'P')).join(' ')}">${c.map((m, i) => `<rect class="${m.w ? 'w' : 'l'}" x="${i * 6}" y="${m.w ? 0 : 12}" width="4" height="10" rx="1"/>`).join('')}</svg>`; };
 export const PASMA = {}, WYK = {};
 export function pasmo(ms, klucz, opis = true) { PASMA[klucz] = { ms }; const b = L.bilans(ms); return `<div class="pasmo-ob"><div class="pasmo" data-pasmo="${klucz}" role="img" aria-label="Historia wyników: ${wygr(b.w)}, ${por(b.l)}"></div>${opis ? '<p class="opis" data-opis></p>' : ''}</div>`; }
@@ -116,7 +120,7 @@ export function tabela(A, { id, kol, wiersze, sort, ile = 0, kl = '' }) {
 }
 export const KOL = {
   naz: (n, h, v) => ({ k: 'naz', n, txt: 1, v: v || ((w) => String(w.naz)), h }), pas: { pas: 1 },
-  wr: { k: 'wr', n: 'Winrate', v: (w) => w.wr, h: (w) => `<b class="${w.n < MALO || w.wr === 0.5 ? '' : w.wr > 0.5 ? 'w' : 'l'}">${pc(w.wr)}</b>` }, wl: { k: 'wl', n: 'Bilans', v: (w) => w.w - w.l, h: wl }, n: { k: 'n', n: 'Mecze', v: (w) => w.n, h: (w) => l(w.n) },
+  wr: { k: 'wr', n: 'Winrate', v: (w) => w.wr, h: (w) => `<b class="${w.n < MALO ? '' : barwa(w.wr)}">${pc(w.wr)}</b>` }, wl: { k: 'wl', n: 'Bilans', v: (w) => w.w - w.l, h: wl }, n: { k: 'n', n: 'Mecze', v: (w) => w.n, h: (w) => l(w.n) },
   forma: { k: 'fo', n: 'Ostatnie 12', kl: 's2', v: (w) => L.suma(w.ms.slice(-12), (m) => m.w) / Math.min(12, w.ms.length), h: (w) => mini(w.ms) }, ost: { k: 'ost', n: 'Ostatnio', kl: 's3', v: (w) => w.ost, h: (w) => fKrotko(w.ost) },
 };
 export const zBilansem = (g) => [...g].map(([naz, ms]) => ({ naz, ms, ...L.bilans(ms), ost: ms.at(-1).t }));

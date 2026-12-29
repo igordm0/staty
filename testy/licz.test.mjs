@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../strona/licz.js';
+import { rozbierz } from '../strona/szukaj.js';
 
 const m = (w, x = {}) => ({ w, t: 0, A: [], B: [], ...x });
 test('bilans i serie', () => {
@@ -48,4 +49,17 @@ test('pełne pola: zero, które znaczy „nie dotyczy”, nie psuje średniej', 
 test('czas na szaro liczony bez Areny', () => {
   const s = L.statyLol([m(1, { c: 1800, tr: 'solo', ja: { zy: 100 } }), m(1, { c: 1800, tr: 'arena', ja: { zy: 0 } })]);
   assert.equal(s.zy, 100);
+});
+
+test('dni grania: rekord, najlepszy, najgorszy i przerwa', () => {
+  const D = (d, ...w) => w.map((x) => ({ t: Date.parse(d + 'T12:00:00Z'), w: x })), k = (t) => new Date(t).toISOString().slice(0, 10);
+  const x = L.dni([...D('2026-01-01', 1, 1), ...D('2026-01-02', 0, 0, 0, 1), ...D('2026-01-10', 1), ...D('2026-01-12', 1, 0)], k);
+  assert.deepEqual([x.ile, x.najwiecej.d, x.najlepszy.d, x.najgorszy.d, x.przerwa], [4, '2026-01-02', '2026-01-01', '2026-01-02', { n: 7, od: '2026-01-02', doo: '2026-01-10' }]);
+  assert.equal(L.dni([], k), null);
+});
+
+test('wklejone nicki z czatu, listy i po przecinku', () => {
+  assert.deepEqual(rozbierz('Ala Ma #EUNE dołącza do pokoju\nBob#1 joined the lobby\nBob#1'), ['Ala Ma#EUNE', 'Bob#1']);
+  assert.deepEqual(rozbierz('ala, bob ;  celina'), ['ala', 'bob', 'celina']);
+  assert.deepEqual(rozbierz('Zwykły nick#EUW'), ['Zwykły nick#EUW']);
 });
