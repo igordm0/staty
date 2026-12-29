@@ -152,6 +152,13 @@ export async function buduj({ konta, baza, wyjscie, dd = {} }) {
 }
 
 // Nazwy championów, przedmiotów, czarów i run z oficjalnego Data Dragon. Bez sieci używamy ostatniej zapisanej wersji.
+// Obrazek roku powstaje w przeglądarce, a serwer FACEIT nie pozwala użyć tam swoich zdjęć, więc kopiujemy je obok danych.
+async function kopieMap(mapy, folder) {
+  fs.mkdirSync(folder, { recursive: true });
+  await Promise.all(Object.entries(mapy).filter(([k, m]) => /^\w+$/.test(k) && m.d).map(async ([k, m]) => {
+    try { const o = await fetch(m.d, { signal: AbortSignal.timeout(10000) }), b = Buffer.from(await o.arrayBuffer()); if (o.ok && /^image\//.test(o.headers.get('content-type')) && b.length < 1e6) fs.writeFileSync(path.join(folder, `${k}.jpg`), b); } catch { /* bez zdjęcia obrazek ma gładkie tło */ }
+  }));
+}
 async function slowniki(plik) {
   const mam = czytajJson(plik, {});
   try {
@@ -172,4 +179,5 @@ async function slowniki(plik) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const baza = process.env.BAZA || path.join(TU, 'baza');
   console.log('Zbudowane:', await buduj({ konta: czytajJson(path.join(TU, 'konta.json')), baza, wyjscie: path.join(TU, 'strona', 'dane'), dd: await slowniki(path.join(baza, 'ddragon.json')) }));
+  await kopieMap(czytajJson(path.join(baza, 'faceit', czytajJson(path.join(TU, 'konta.json')).faceit[0].nick, 'mapy.json'), {}), path.join(TU, 'strona', 'dane', 'mapy'));
 }

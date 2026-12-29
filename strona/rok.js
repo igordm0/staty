@@ -58,7 +58,7 @@ const wczytaj = (src) => new Promise((ok) => { if (!src) return ok(null); const 
 export async function plakat(cv) {
   const r = cv.dataset.rok; if (cv.dataset.ok) return; cv.dataset.ok = '1';
   const lol = rokGry('lol', r), cs = rokGry('cs', r), G = [lol, cs].filter(Boolean), W = 1600, H = 900, c = cv.getContext('2d');
-  const [obr] = await Promise.all([Promise.all(G.map((g) => wczytaj(g.gra === 'cs' ? url.mapa(g.top) : url.splash(g.top)))), ...['800 90px Archivo', '600 30px Archivo', '700 90px Cinzel'].map((f) => document.fonts.load(f, 'Mój ąęłśżź 2026').catch(() => 0))]);
+  const [obr] = await Promise.all([Promise.all(G.map((g) => wczytaj(g.gra === 'cs' ? url.mapa(g.top) && `dane/mapy/${encodeURIComponent(g.top)}.jpg` : url.splash(g.top)))), ...['800 90px Archivo', '600 30px Archivo', '700 90px Cinzel'].map((f) => document.fonts.load(f, 'Mój ąęłśżź 2026').catch(() => 0))]);
   c.fillStyle = '#07090d'; c.fillRect(0, 0, W, H); const dwa = G.length > 1;
   G.forEach((g, i) => { // połówki po skosie, tak jak karta „LoL razem” w lobby
     const lewa = i === 0, x0 = dwa && !lewa ? 690 : 0, x1 = dwa && lewa ? 910 : W, im = obr[i]; c.save(); c.beginPath();

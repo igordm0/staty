@@ -10,7 +10,7 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8198', '-d', KAT],
 zle = []
 def strona(b, szer, **k):
     g = b.new_page(viewport={'width': szer, 'height': 855}, **k)
-    for wz in ('**/*leagueoflegends.com/**', '**/*faceit-cdn.net/**'): g.route(wz, lambda r: r.fulfill(body=PX, content_type='image/png'))
+    for wz in ('**/*leagueoflegends.com/**', '**/*faceit-cdn.net/**', '**/dane/mapy/**'): g.route(wz, lambda r: r.fulfill(body=PX, content_type='image/png'))
     return g
 try:
     with sync_playwright() as p:
