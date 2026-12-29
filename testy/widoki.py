@@ -37,6 +37,7 @@ try:
         g.click('.dolny [data-dodaj]'); g.wait_for_selector('#okno[open]'); g.fill('[data-szuk]', 'kaszt'); g.wait_for_timeout(100); g.click('.wg >> nth=0'); czekaj("document.querySelectorAll('.opcja.wybrany').length===1"); assert 'W tym składzie' in ile() and 'ekipa=Kasztan' in g.url
         g.click('.opcja:has-text("Solo/Duo")'); assert 'tryb=solo' in g.url; razem = ile(); assert razem != przed
         g.click('.graj'); czekaj(niz); czekaj("location.hash.includes('/ogolnie')"); assert razem.split(': ')[1].split(',')[0] in g.inner_text('.bilans'), 'lobby i statystyki pokazują te same liczby'
+        g.wait_for_timeout(400)  # po końcu płynnego przewijania, bo inaczej Playwright sam przestawia ekran przed kliknięciem
         g.click('.zeton:has-text("Kasztan")'); czekaj("!location.hash.includes('ekipa')"); assert g.evaluate(niz), 'filtr nie przewija strony'; g.click('.wroc'); czekaj('scrollY===0'); assert 'tryb=solo' in g.url and '/ogolnie' not in g.url
         g.mouse.move(900, 400); g.mouse.wheel(0, 1500); czekaj("location.hash.includes('/ogolnie')"); czekaj("document.body.classList.contains('nizej')"); g.click('.zakl a:has-text("Championi")'); czekaj("location.hash.includes('/championi')"); czekaj(niz); y = g.evaluate('scrollY')
         g.mouse.wheel(0, 500); g.wait_for_timeout(200); y = g.evaluate('scrollY'); g.click('#tresc a.nz >> nth=3'); czekaj("location.hash.includes('/champion/')"); g.go_back(); czekaj(f"Math.abs(scrollY-{y})<3"); g.click('.wroc'); czekaj('scrollY===0')
